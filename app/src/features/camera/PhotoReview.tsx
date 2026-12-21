@@ -1,5 +1,5 @@
 // Fit checks only. The camera unmounts while reviewing and the preview never sits behind actions.
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -40,14 +40,25 @@ export function PhotoReview({ review, mode, checking, flash, onClose, onRetake, 
     : t(issue ? 'cam.review.anyway' : 'cam.review.send');
   const title = checking ? t('cam.checking') : issue ? issueTitle(issue, 'fit') : t('cam.review.title');
   const canSend = !checking && (!issue || issue.allowUse);
-  const body = !canSend ? (issue?.reason === 'noPerson' ? t('cam.review.person') : t('cam.retake.noCount'))
+  const body = !canSend ? t('cam.retake.noCount')
+    : issue ? t('cam.review.anywayBody')
     : t(mode === 'shoeSnap' ? 'cam.review.snap' : mode === 'recheck' ? 'cam.review.recheck' : 'cam.review.body');
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility?.(title + ' ' + t('cam.review.local'));
+    AccessibilityInfo.announceForAccessibility?.(title + ' ' + t('cam.review.original') + '. ' + t('cam.review.local'));
   }, [title]);
-  const action = (label: string, press: () => void, primary: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={press}
-      style={({ pressed }) => [styles.button, { backgroundColor: primary ? fixed.white : fixed.panelButton, opacity: pressed ? opacity.pressed : 1 }]}>
+  // The first tap on Send locks both buttons at once, before the screen can leave, so a double tap sends one photo.
+  const [sent, setSent] = useState(false);
+  const sentRef = useRef(false);
+  const lock = (press: () => void) => () => {
+    if (sentRef.current) return;
+    sentRef.current = true;
+    setSent(true);
+    press();
+  };
+  const action = (label: string, press: () => void, primary: boolean, locks = false) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: sent }}
+      onPress={locks ? lock(press) : () => { if (!sentRef.current) press(); }}
+      style={({ pressed }) => [styles.button, { backgroundColor: primary ? fixed.white : fixed.panelButton, opacity: sent ? opacity.disabled : pressed ? opacity.pressed : 1 }]}>
       <KText variant="headline" maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} color={primary ? fixed.indigo : fixed.white} style={styles.center}>{label}</KText>
     </Pressable>
   );
@@ -62,13 +73,14 @@ export function PhotoReview({ review, mode, checking, flash, onClose, onRetake, 
       </View>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 12), gap: space.s }}>
         <Image source={image} cachePolicy="none" contentFit="contain" transition={0} style={{ height: height * 0.43, flexGrow: 1 }} />
+        <KText variant="footnote" color={fixed.textDim} style={styles.center}>{t('cam.review.original')}</KText>
         <View style={styles.panel}>
           <KText variant="headline" color={fixed.white} accessibilityRole="header" style={styles.center}>{title}</KText>
           {!checking ? (
             <>
               <KText variant="subheadline" color={fixed.textDim} style={styles.center}>{body}</KText>
               {issue ? retry : null}
-              {canSend ? action(send, onSend, !issue) : null}
+              {canSend ? action(send, onSend, !issue, true) : null}
               {!issue ? retry : null}
             </>
           ) : null}
