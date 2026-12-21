@@ -82,7 +82,7 @@ describe('plan and usage lines', () => {
     // What is left, never "n of m" (HCI review 9.1): the limits come from the snapshot, not a fixed free allowance.
     expect(values(snap, 0)).toEqual(['1 check left', '1 left', '2 questions left']);
     expect(values({ ...snap, checksUsed: 1, recheckOpen: true }, 0)).toEqual(['No checks left', '1 left', '2 questions left']);
-    expect(values({ ...snap, checksUsed: 1 }, 1)).toEqual(['No checks left', 'Used', '2 questions left']);
+    expect(values({ ...snap, checksUsed: 1 }, 1)).toEqual(['No checks left', 'None left', '2 questions left']);
     expect(values({ ...snap, checksUsed: 1 }, 0)).toEqual(['No checks left', 'Closed', '2 questions left']);
     expect(values({ ...snap, checkLimit: 10, questionLimit: 50, checksUsed: 2 }, 0)[0]).toBe('8 checks left');
     expect(values({ ...snap, questionLimit: 4 }, 0)[2]).toBe('1 question left');

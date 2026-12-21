@@ -630,7 +630,7 @@ describe('FP7.5 · nothing to buy on the beta', () => {
 
     // Not a vacuous sweep: the beta's own words are in it.
     expect(seen).toEqual(expect.arrayContaining([
-      '1 photo waiting to score', '3 questions left today', '0 questions left today', "You've used today's 3 checks.", 'Save for later',
+      '1 photo saved for later', '3 questions left today', '0 questions left today', "You've used today's 3 checks.", 'Save for later',
       "That's 20 questions today. More at 4 am.", 'Kitted beta', '3 fit checks and 20 questions a day · resets at 4 am', 'Your fit checks reset at 4 am.',
     ]));
     expect(seen.length).toBeGreaterThan(300);
@@ -644,10 +644,10 @@ describe('FP7.5 · nothing to buy on the beta', () => {
     await e.svc.saveHeld(id);
     const row = (await e.store.fitChecks.get(id))!;
     expect(limitCardContent(row, await e.quota.snapshot(), { paywallBuilt: true })).toEqual({
-      state: 'saved', tag: 'Saved on this phone', tagRight: 'After 4 a.m.', title: null,
+      state: 'saved', tag: 'Saved for later', tagRight: 'After 4 a.m.', title: null,
       body: "Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.",
       save: null, tryPro: null, dontScore: 'Delete saved photo', discard: null,
-      a11y: "Saved on this phone. After 4 a.m. Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.",
+      a11y: "Saved for later. After 4 a.m. Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.",
     });
     // On free the saved body is the same promise.
     const free = await setup({ tier: async () => 'free' });

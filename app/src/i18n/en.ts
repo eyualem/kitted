@@ -26,6 +26,10 @@ const addedInBuild = {
   // only "Partial" when a piece is missing. Overrides 02's "Fit check · Full" / "Re-check · Full".
   'card.tag.full': 'Fit check',
   'card.tag.recheck': 'Re-check',
+  // The HCI review (Dec 21, 9.1): a saved photo waits for his tap, so the header no longer says it's "waiting to score";
+  // the saved card's tag doesn't repeat its first words; Plan & usage says what's left, never "Used".
+  'stylist.quota.held': '1 photo saved for later',
+  'usage.used': 'None left',
   // After the check line, once 3 or fewer are left (the founder, Dec 21): "1 free check today · 3 questions left".
   'stylist.quota.questionsShort': '{n} questions left',
   'stylist.quota.questionsShortOne': '1 question left',
@@ -1457,7 +1461,7 @@ const addedInBuild = {
   'limit.bodyNoQuestions': 'Save this photo on this phone and decide tomorrow?',
   'limit.save': 'Save for later',
   'limit.discard': 'Discard photo',
-  'held.tag': 'Saved on this phone',
+  'held.tag': 'Saved for later',
   'held.tagWhen': 'After 4 a.m.',
   'held.body': "Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.",
   'held.dontScore': 'Delete saved photo',

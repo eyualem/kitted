@@ -176,7 +176,7 @@ describe('the Limit card (§6.1)', () => {
     const row = (await env.store.fitChecks.get(id))!;
     expect(row.status).toBe('held');
     const c = limitCardContent(row, await env.quota.snapshot(), { paywallBuilt: false })!;
-    expect([c.state, c.tag, c.tagRight]).toEqual(['saved', 'Saved on this phone', 'After 4 a.m.']);
+    expect([c.state, c.tag, c.tagRight]).toEqual(['saved', 'Saved for later', 'After 4 a.m.']);
     expect(c.body).toBe("Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.");
     expect(c.dontScore).toBe('Delete saved photo');
     expect([c.save, c.tryPro, c.title]).toEqual([null, null, null]);

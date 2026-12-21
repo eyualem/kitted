@@ -77,7 +77,7 @@ name: FP7.5 · four photos and 21 questions on beta
 - extendedWaitUntil:
     visible: "Daily limit\\. You've used today's 3 checks\\. Save this photo on this phone and decide tomorrow\\?"
     timeout: 15000
-- assertVisible: "Stylist, 1 photo waiting to score"
+- assertVisible: "Stylist, 1 photo saved for later"
 - assertNotVisible: ".*Score it now with Pro.*"
 - assertNotVisible: ".*Try Pro.*"
 - runFlow: ../common/beta-nothing-to-buy.yaml
@@ -87,7 +87,7 @@ name: FP7.5 · four photos and 21 questions on beta
     text: "Daily limit\\. You've used today's 3 checks\\. Save this photo on this phone and decide tomorrow\\?"
     point: "50%,66%"
 - extendedWaitUntil:
-    visible: "Saved on this phone\\. After 4 a\\.m\\. Saved on this phone\\. After 4 a\\.m\\., we'll ask before scoring\\. Nothing has been sent for scoring\\."
+    visible: "Saved for later\\. After 4 a\\.m\\. Saved on this phone\\. After 4 a\\.m\\., we'll ask before scoring\\. Nothing has been sent for scoring\\."
     timeout: 10000
 - assertNotVisible: ".*Daily limit.*"
 - assertNotVisible: ".*It uses tomorrow's free check.*"
@@ -103,10 +103,10 @@ name: FP7.5 · four photos and 21 questions on beta
       - tapOn: "Send"
       - waitForAnimationToEnd:
           timeout: 10000
-# The saved photo still waits, so the subtitle keeps "1 photo waiting to score" over "{n} questions left today"
+# The saved photo still waits, so the subtitle keeps "1 photo saved for later" over "{n} questions left today"
 # (FP7: a waiting photo keeps its priority; IMPLEMENTATION.md: held first). The count of 20 is proven below by You's
 # Today card (0 of 20 left) and Plan & usage (20 of 20 used), and here by no question being refused early.
-- assertVisible: "Stylist, 1 photo waiting to score"
+- assertVisible: "Stylist, 1 photo saved for later"
 - assertNotVisible: "Stylist, .*questions? left today"
 - assertNotVisible: ".*That's 20 questions today\\. More at 4 am\\..*"
 - tapOn: "Ask Kit.*"
