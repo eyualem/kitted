@@ -7,7 +7,7 @@
     "base": {
       "node": "22.23.0",
       "ios": {
-        "image": "latest"
+        "image": "sdk-57"
       }
     },
     "development": {
