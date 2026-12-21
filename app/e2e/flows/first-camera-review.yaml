@@ -41,8 +41,9 @@ appId: com.trykitted.kitted
 - takeScreenshot: cameraReview
 - tapOn: "Retake"
 - tapOn: "Mirror"
-- tapOn: "Timer off"
-- assertVisible: "Timer 3s.*"
+- assertVisible: "Point the back camera at the mirror."
+- tapOn: "Timer: Off"
+- assertVisible: "Timer: 3s"
 - takeScreenshot: cameraMirror
 - tapOn: "Take photo"
 - extendedWaitUntil:

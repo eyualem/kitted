@@ -67,11 +67,11 @@ it('keeps a good frame idle until armed, and cancellation stays cancelled', asyn
 
 it('a manual capture can be discarded and only Send starts scoring', async () => {
   await render(<CameraScreen />);
-  await tap(/^Take photo/);
+  await tap('Take now');
   expect(startCheck).not.toHaveBeenCalled();
   await tap('Retake');
   expect(screen.queryByText('Send for score')).toBeNull();
-  await tap(/^Take photo/);
+  await tap('Take now');
   expect(startCheck).not.toHaveBeenCalled();
   await tap('Send for score');
   expect(startCheck).toHaveBeenCalledTimes(1);
@@ -81,9 +81,10 @@ it('a manual capture can be discarded and only Send starts scoring', async () =>
 it('Mirror shows the timer state and waits for confirmation after the count', async () => {
   await render(<CameraScreen />);
   await tap('Mirror');
-  await tap('Timer off');
-  expect(screen.getByText(/Timer 3s/)).toBeTruthy();
-  await tap(/^(Take photo|Start 3s timer)/);
+  expect(screen.getByText('Timer: Off')).toBeTruthy();
+  await tap('Timer: Off');
+  expect(screen.getByText('Timer: 3s')).toBeTruthy();
+  await tap('Take photo');
   await advance(1000);
   expect(screen.queryByText('Send for score')).toBeNull();
   await advance(2500);
@@ -96,6 +97,7 @@ it('a missing person blocks sending including any override', async () => {
   await render(<CameraScreen />);
   await advance(500);
   expect(screen.getByText('Retake')).toBeTruthy();
+  expect(screen.getByText('I couldn’t identify the outfit reliably. Include your shoulders and hips and try again.')).toBeTruthy();
   expect(screen.queryByText(/Send for score|Use anyway/i)).toBeNull();
   expect(startCheck).not.toHaveBeenCalled();
 });
@@ -105,10 +107,65 @@ it('only the first forced dark frame warns and a clean retake can be sent', asyn
   await render(<CameraScreen />);
   await advance(500);
   expect(screen.getByText('Send for score anyway')).toBeTruthy();
+  expect(screen.getByText(/If you send this one and it scores, it counts/)).toBeTruthy();
   await tap('Retake with flash');
-  await tap('Take photo');
+  await tap('Take now');
   expect(screen.getByText('Send for score')).toBeTruthy();
   expect(startCheck).not.toHaveBeenCalled();
+});
+
+it('Propped offers Start auto capture as the main action and labels the shutter Take now', async () => {
+  await render(<CameraScreen />);
+  expect(screen.getByText('Set your phone down. Step into frame after you start.')).toBeTruthy();
+  expect(screen.getByText('Start auto capture')).toBeTruthy();
+  expect(screen.getByText('Take now')).toBeTruthy();
+  expect(screen.queryByLabelText('Take photo')).toBeNull();
+});
+
+it('Mirror says which camera to point, follows a flip, and has no Take now label', async () => {
+  await render(<CameraScreen />);
+  await tap('Mirror');
+  expect(screen.getByText('Point the back camera at the mirror.')).toBeTruthy();
+  expect(screen.queryByText('Take now')).toBeNull();
+  expect(screen.queryByText('Start auto capture')).toBeNull();
+  await tap('Switch camera');
+  expect(screen.getByText('Point the front camera at the mirror.')).toBeTruthy();
+});
+
+it('returning from review keeps the mode and timer and never starts a countdown by itself', async () => {
+  await render(<CameraScreen />);
+  await tap('Mirror');
+  await tap('Timer: Off');
+  await tap('Take photo');
+  await advance(4000);
+  expect(screen.getByText('Send for score')).toBeTruthy();
+  await tap('Retake');
+  expect(screen.getByText('Timer: 3s')).toBeTruthy();
+  expect(screen.getByText('Point the back camera at the mirror.')).toBeTruthy();
+  await advance(10000);
+  expect(screen.queryByText('Cancel countdown')).toBeNull();
+  expect(screen.queryByText('Send for score')).toBeNull();
+  expect(startCheck).not.toHaveBeenCalled();
+});
+
+it('Stop auto capture takes the place of Start, and Cancel countdown the place of Stop', async () => {
+  await render(<CameraScreen />);
+  await tap('Start auto capture');
+  expect(screen.queryByText('Start auto capture')).toBeNull();
+  expect(screen.getByText('Stop auto capture')).toBeTruthy();
+  await tap('Stop auto capture');
+  expect(screen.getByText('Start auto capture')).toBeTruthy();
+});
+
+it('a double tap on Send submits once and disables the buttons straight away', async () => {
+  await render(<CameraScreen />);
+  await tap('Take now');
+  const send = screen.getByLabelText('Send for score');
+  await fireEvent.press(send);
+  await fireEvent.press(send);
+  expect(startCheck).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Send for score').props.accessibilityState).toEqual({ disabled: true });
+  expect(screen.getByLabelText('Retake').props.accessibilityState).toEqual({ disabled: true });
 });
 
 it('closing a library preview discards its temporary file without sending', async () => {

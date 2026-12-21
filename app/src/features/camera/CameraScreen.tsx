@@ -70,6 +70,10 @@ export function CameraScreen() {
   // the snap guide's label sit under it instead of on top of the tip (a fixed 52 pt overlapped it at AX5, #313).
   const [topBarH, setTopBarH] = useState(44);
   const [timer, setTimer] = useState(false);
+  // Auto capture ran out of frame mid-count: say so, and whether it restarts (report 3.2).
+  const [stopped, setStopped] = useState(false);
+  const screenReader = useRef(false);
+  const prevPhase = useRef<Phase['kind']>('waiting');
   const [permission, setPermission] = useState<'asking' | 'granted' | 'denied'>(hasCamera ? 'asking' : 'granted');
   // Simulator: a bundled photo stands in for the live preview.
   const sim = demoPhoto(SIM_PHOTO)!;
@@ -116,6 +120,17 @@ export function CameraScreen() {
     });
     if (hasCamera) void requestCameraPermission().then(setPermission);
   }, [snap, p.camMode]);
+  // The timer lives in this screen, which stays mounted under the review, so a retake keeps mode and timer.
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled?.().then((v) => { screenReader.current = v; });
+    const sub = AccessibilityInfo.addEventListener?.('screenReaderChanged', (v: boolean) => { screenReader.current = v; });
+    return () => sub?.remove?.();
+  }, []);
+  // One spoken stream: a screen reader's announcement, or the speaker for someone 2-3 m from the phone, never both.
+  const say = (text: string, rate = 1.0) => {
+    if (screenReader.current) AccessibilityInfo.announceForAccessibility?.(text);
+    else Speech.speak(text, { rate });
+  };
 
   // Only the explicit send action transfers ownership of the original to startCheck.
   const pending = useRef<PhotoInput | null>(null);
@@ -126,6 +141,7 @@ export function CameraScreen() {
     autoOnRef.current = false;
     auto.current?.reset();
     setArmed(false);
+    setStopped(false);
     void Speech.stop();
   };
   const releasePhoto = () => {
@@ -219,9 +235,11 @@ export function CameraScreen() {
       busy.current = false;
     }
   };
+  const sayRef = useRef(say);
   const captureRef = useRef(capture);
   useEffect(() => {
     captureRef.current = capture;
+    sayRef.current = say;
   });
 
   useEffect(() => {
@@ -229,11 +247,17 @@ export function CameraScreen() {
         setTimer: (fn, ms) => setTimeout(fn, ms),
         clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
         onPhase: (ph) => {
+          const was = prevPhase.current;
+          prevPhase.current = ph.kind;
           setPhase(ph);
           if (ph.kind === 'counting') {
+            setStopped(false);
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            Speech.speak(String(ph.n), { rate: 1.1 }); // he's 2–3 m away: he can't feel the tick
-            AccessibilityInfo.announceForAccessibility?.(String(ph.n));
+            sayRef.current(String(ph.n), 1.1); // he's 2–3 m away: he can't feel the tick
+          } else if (ph.kind === 'waiting' && was === 'counting' && autoOnRef.current) {
+            // Leaving the frame stopped the count. Auto capture is still on and restarts by itself.
+            setStopped(true);
+            sayRef.current(t('cam.auto.stopped'));
           }
         },
         onCapture: () => void captureRef.current(),
@@ -355,6 +379,8 @@ export function CameraScreen() {
       }} />
   );
   const counting = phase.kind === 'counting';
+  // Propped offers auto capture as the main action, so the manual shutter says what it is.
+  const takeNowLabel = mode === 'propped' && !snap;
   const tipView = failed ? { icon: null, text: t('cam.review.failed') } : snap ? { icon: null, text: t(bottomSnap ? 'cam.bottom.tip' : 'cam.shoe.tip') } : fitTipCopy(tip);
   const timerSlot = mode === 'mirror' && !snap;
   const flashUi = flashControls({ offered: offerFlash, flash, canOffer: !review && !snap, timerSlot });
@@ -403,9 +429,7 @@ export function CameraScreen() {
               {tipView.text}
             </KText>
           </View>
-        {counting ? <View style={styles.slot} /> : timerSlot ? (
-          <IconButton icon="timer" variant="glass" diameter={44} label={timer ? t('cam.timer.on') : t('cam.timer.off')} onPress={() => setTimer(!timer)} />
-        ) : flashUi.toggle ? (
+        {counting || timerSlot ? <View style={styles.slot} /> : flashUi.toggle ? (
           <IconButton icon={flash ? 'flash' : 'flashOff'} variant="glass" diameter={44} label={t(flash ? 'cam.a11y.flashOn' : 'cam.a11y.flashOff')} onPress={() => setFlash(!flash)} />
         ) : (
           <View style={styles.slot} />
@@ -462,20 +486,17 @@ export function CameraScreen() {
             </KText>
           </View>
         ) : null}
-        {counting || armed ? (
-          <Pressable accessibilityRole="button" style={styles.autoButton} onPress={stopCapture}>
-            <KText variant="headline" color={fixed.indigo} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ flexShrink: 1, textAlign: 'center' }}>{t(counting ? 'cam.auto.cancel' : 'cam.auto.stop')}</KText>
-          </Pressable>
-        ) : null}
-        {armed && !counting ? <View style={styles.caption}><KText variant="subheadline" color={fixed.white} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE}>{t('cam.auto.waiting')}</KText></View> : null}
-        {!counting && !armed ? <>
-        {!snap ? (
-          <>
-          <View style={styles.caption}>
+        {/* The caption above the controls says what the selected mode will do. */}
+        {!counting && !snap ? (
+          <View style={styles.caption} accessibilityLiveRegion={armed ? 'polite' : undefined}>
             <KText variant="subheadline" weight="600" color={fixed.white} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ textAlign: 'center' }}>
-              {t(mode === 'propped' ? 'cam.auto.ready' : timer ? 'cam.mirror.timed' : 'cam.mirror.manual')}
+              {armed ? t(stopped ? 'cam.auto.stopped' : 'cam.auto.waiting')
+                : mode === 'propped' ? t('cam.auto.ready')
+                : t(facing === 'back' ? 'cam.mirror.cue' : 'cam.mirror.cueFront')}
             </KText>
           </View>
+        ) : null}
+        {!armed && !counting && !snap ? (
           <View style={styles.modeSwitch} accessibilityRole="tablist" accessibilityLabel={t('cam.a11y.mode')}>
             {(['propped', 'mirror'] as const).map((m) => (
               <Pressable
@@ -494,27 +515,55 @@ export function CameraScreen() {
               </Pressable>
             ))}
           </View>
-          {mode === 'propped' ? (
-            <Pressable accessibilityRole="button" style={styles.autoButton} onPress={() => { setFailed(false); setArmed(true); }}>
-              <Icon name="timer" size={18} color={fixed.indigo} />
-              <KText variant="headline" color={fixed.indigo} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ flexShrink: 1, textAlign: 'center' }}>{t('cam.auto.start')}</KText>
-            </Pressable>
-          ) : null}
-          </>
         ) : null}
-        <View style={styles.controls}>
-          {!snap ? <IconButton icon="photo" variant="glass" diameter={52} label={t('cam.a11y.library')} onPress={() => void pickFromLibrary()} /> : <View style={{ width: 52 }} />}
+        {/* One slot, one main action: Start, Stop or Cancel in Propped (it never moves); the timer in Mirror. */}
+        {counting || (!snap && mode === 'propped') ? (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.autoButton}
+            onPress={counting || armed ? stopCapture : () => { setFailed(false); setStopped(false); setArmed(true); }}
+          >
+            {!counting && !armed ? <Icon name="timer" size={18} color={fixed.indigo} /> : null}
+            <KText variant="headline" color={fixed.indigo} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ flexShrink: 1, textAlign: 'center' }}>
+              {t(counting ? 'cam.auto.cancel' : armed ? 'cam.auto.stop' : 'cam.auto.start')}
+            </KText>
+          </Pressable>
+        ) : !snap ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(timer ? 'cam.timer.stateOn' : 'cam.timer.stateOff')}
+            style={({ pressed }) => [styles.timerButton, { opacity: pressed ? opacity.pressed : 1 }]}
+            onPress={() => setTimer(!timer)}
+          >
+            <Icon name="timer" size={18} color={fixed.white} />
+            <KText variant="headline" color={fixed.white} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ flexShrink: 1, textAlign: 'center' }}>
+              {t(timer ? 'cam.timer.stateOn' : 'cam.timer.stateOff')}
+            </KText>
+          </Pressable>
+        ) : null}
+        {/* While counting the row keeps its space (so Cancel doesn't move) but can't be reached. */}
+        <View
+          style={[styles.controls, counting && { opacity: 0 }]}
+          pointerEvents={counting ? 'none' : 'auto'}
+          accessibilityElementsHidden={counting}
+          importantForAccessibility={counting ? 'no-hide-descendants' : 'auto'}
+        >
+          {!snap ? <View style={takeNowLabel ? styles.sideUp : undefined}><IconButton icon="photo" variant="glass" diameter={52} label={t('cam.a11y.library')} onPress={() => void pickFromLibrary()} /></View> : <View style={{ width: 52 }} />}
           <Pressable
             onPress={shutter}
             accessibilityRole="button"
-            accessibilityLabel={snap ? t(bottomSnap ? 'cam.bottom.a11yShutter' : 'cam.shoe.a11yShutter') : t('cam.a11y.shutter')}
-            style={({ pressed }) => [styles.shutter, { opacity: pressed ? opacity.pressed : 1 }]}
+            accessibilityLabel={snap ? t(bottomSnap ? 'cam.bottom.a11yShutter' : 'cam.shoe.a11yShutter') : takeNowLabel ? t('cam.shutter.now') : t('cam.a11y.shutter')}
+            style={({ pressed }) => [styles.shutterWrap, { opacity: pressed ? opacity.pressed : 1 }]}
           >
-            <View style={styles.shutterDisc} />
+            <View style={styles.shutter}>
+              <View style={styles.shutterDisc} />
+            </View>
+            {takeNowLabel ? (
+              <KText variant="subheadline" weight="600" color={fixed.white} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={styles.shutterLabel}>{t('cam.shutter.now')}</KText>
+            ) : null}
           </Pressable>
-          <IconButton icon="flip" variant="glass" diameter={52} label={t('cam.a11y.flip')} onPress={() => setFacing(facing === 'front' ? 'back' : 'front')} />
+          <View style={takeNowLabel ? styles.sideUp : undefined}><IconButton icon="flip" variant="glass" diameter={52} label={t('cam.a11y.flip')} onPress={() => setFacing(facing === 'front' ? 'back' : 'front')} /></View>
         </View>
-        </> : null}
       </View>
 
       {whiteout ? <View style={[StyleSheet.absoluteFill, { backgroundColor: fixed.white }]} pointerEvents="none" /> : null}
@@ -622,6 +671,11 @@ const styles = StyleSheet.create({
   modeSwitch: { maxWidth: '94%', flexDirection: 'row', padding: space.xs, borderRadius: 20, backgroundColor: fixed.modeSwitchBacking },
   modeSeg: { flexShrink: 1, paddingVertical: 6, paddingHorizontal: space.m, borderRadius: 16, minHeight: 32, justifyContent: 'center' },
   controls: { alignSelf: 'stretch', paddingHorizontal: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  shutterWrap: { alignItems: 'center' },
   shutter: { width: 88, height: 88, borderRadius: 44, borderWidth: 4, borderColor: fixed.white, alignItems: 'center', justifyContent: 'center' },
+  shutterLabel: { marginTop: space.xs, textAlign: 'center' },
+  /** With the "Take now" label under the shutter, the side buttons stay level with the round shutter. */
+  sideUp: { marginBottom: 26 },
+  timerButton: { alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: space.s, backgroundColor: fixed.modeSwitchBacking, paddingHorizontal: space.l, paddingVertical: space.s, minHeight: 46, maxWidth: '92%', borderRadius: 24, borderWidth: 1, borderColor: fixed.offerPillBorder },
   shutterDisc: { width: 70, height: 70, borderRadius: 35, backgroundColor: fixed.white },
 });
