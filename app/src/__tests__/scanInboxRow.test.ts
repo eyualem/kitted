@@ -1,5 +1,5 @@
 // The scan inbox made visible (09-ui-review §6.2, #280; checks S1–S4 set before building). Closet shows one row while
-// scans wait ("Waiting to be read · N photos"), the row opens a sheet listing each scan's thumbnail and date with the
+// scans wait ("Saved on this phone · N photos"), the row opens a sheet listing each scan's thumbnail and date with the
 // existing "Reading clothes from photos is coming soon." line, deleting a scan removes its entry and its three files
 // (kept, thumbnail, face-hidden copy) and nothing outside scans/, and "Delete all photos" still empties the inbox.
 import { US_EASTERN } from '@kitted/core';
@@ -53,21 +53,21 @@ async function storeWith(list: ScanEntry[]) {
 
 beforeEach(() => mockDisk.clear());
 
-test('S1: with 1 or more scans waiting, Closet shows one row "Waiting to be read · N photos" ("1 photo" for one); with none, no row', () => {
+test('S1: with 1 or more scans waiting, Closet shows one row "Saved on this phone · N photos" ("1 photo" for one); with none, no row', () => {
   expect(waitingRow([])).toBeNull();
   expect(waitingRow(parseInbox(null))).toBeNull();
   const one = waitingRow([entry('a', NOW - 1000)]);
   expect(one).not.toBeNull();
-  expect(one!.title).toBe('Waiting to be read · 1 photo');
+  expect(one!.title).toBe('Saved on this phone · 1 photo');
   const two = waitingRow(addToInbox([entry('a', NOW - 2000)], entry('b', NOW - 1000)));
-  expect(two!.title).toBe('Waiting to be read · 2 photos');
+  expect(two!.title).toBe('Saved on this phone · 2 photos');
   // The same photo scanned twice is one photo waiting.
-  expect(waitingRow(addToInbox([entry('a', NOW - 2000)], entry('a', NOW - 1000)))!.title).toBe('Waiting to be read · 1 photo');
+  expect(waitingRow(addToInbox([entry('a', NOW - 2000)], entry('a', NOW - 1000)))!.title).toBe('Saved on this phone · 1 photo');
   // One row, and it opens the inbox sheet.
   expect(two!.href).toBe(SCAN_INBOX_HREF);
 });
 
-test('S2: tapping the row opens a sheet with each scan\'s thumbnail and date and the line "Reading clothes from photos is coming soon."', () => {
+test('S2: tapping the row opens a sheet with each scan\'s thumbnail and date and a line saying they wait on this phone, are not Closet items yet, and how to delete', () => {
   // The row's link is a sheet route that exists and is registered as a sheet in the root stack.
   expect(SCAN_INBOX_HREF).toBe('/sheets/scan-inbox');
   const appDir = join(__dirname, '..', 'app');
@@ -78,8 +78,10 @@ test('S2: tapping the row opens a sheet with each scan\'s thumbnail and date and
   const b = entry('b', NOW - 600_000);
   const demo = entry('demo-1', NOW - 300_000, { keptPath: null, thumbPath: null, sendPath: null, demo: true });
   const sheet = inboxSheet([a, b, demo], NOW, US_EASTERN);
-  expect(sheet.line).toContain('Reading clothes from photos is coming soon.');
-  expect(sheet.title).toBe('Waiting to be read');
+  expect(sheet.line).toMatch(/saved on this phone/);
+  expect(sheet.line).toMatch(/hasn't been turned into Closet items|haven't been turned into Closet items/);
+  expect(sheet.line).toMatch(/trash icon/);
+  expect(sheet.title).toBe('Saved photos');
   // Newest first, one row per scan: its thumbnail and its date.
   expect(sheet.rows.map((r) => r.sha256)).toEqual(['demo-1', 'b', 'a']);
   expect(sheet.rows.find((r) => r.sha256 === 'a')).toMatchObject({ thumb: 'scans/a-thumb.jpg', date: stampText(a.savedAt, NOW, US_EASTERN), demo: false });
@@ -88,7 +90,7 @@ test('S2: tapping the row opens a sheet with each scan\'s thumbnail and date and
   expect(sheet.rows.find((r) => r.sha256 === 'demo-1')).toMatchObject({ thumb: null, demo: true });
   for (const r of sheet.rows) expect(r.date.length).toBeGreaterThan(0);
   // One scan: the singular line.
-  expect(inboxSheet([a], NOW, US_EASTERN).line).toContain('Reading clothes from photos is coming soon.');
+  expect(inboxSheet([a], NOW, US_EASTERN).line).toMatch(/^This photo is saved on this phone/);
 });
 
 test('S3: deleting a scan removes its entry, and its kept, thumbnail and face-hidden files are gone from disk; the count updates', async () => {
@@ -107,7 +109,7 @@ test('S3: deleting a scan removes its entry, and its kept, thumbnail and face-hi
   for (const f of decoys) expect(mockDisk.has(f)).toBe(true);
   expect(left.map((e) => e.sha256)).toEqual(['b']);
   expect(parseInbox(await store.getKv(INBOX_KEY)).map((e) => e.sha256)).toEqual(['b']);
-  expect(waitingRow(parseInbox(await store.getKv(INBOX_KEY)))!.title).toBe('Waiting to be read · 1 photo');
+  expect(waitingRow(parseInbox(await store.getKv(INBOX_KEY)))!.title).toBe('Saved on this phone · 1 photo');
 
   // The last one: no entry, no files, no row.
   await deleteScan(store, 'b', deleteScanFiles);

@@ -4,12 +4,12 @@ import { Alert, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { Icon, opacity, useTheme } from '@/design-system';
 import { t } from '@/i18n/en';
-import { CLOSET_ADD_ACTIONS } from './addActions';
+import { CLOSET_ADD_ACTIONS, CLOSET_ADD_NOTE } from './addActions';
 
 export function AddMenu() {
   const { colors } = useTheme();
   const open = () =>
-    Alert.alert(t('closet.add.a11y'), undefined, [
+    Alert.alert(t('closet.add.a11y'), CLOSET_ADD_NOTE, [
       ...CLOSET_ADD_ACTIONS.map((a) => ({ text: a.label, onPress: () => router.push(a.href) })),
       { text: t('common.cancel'), style: 'cancel' as const },
     ]);

@@ -4,6 +4,8 @@ import { createMemoryStore } from '@/data/memoryStore';
 
 const entry = (sha: string, at: number): ScanEntry => ({ sha256: sha, keptPath: `scans/${sha}-photo.jpg`, thumbPath: null, sendPath: null, savedAt: at, source: 'camera', piecesSeen: 2 });
 
+declare const __dirname: string;
+
 describe('scan inbox', () => {
   it('reads nothing, junk or a list', () => {
     expect(parseInbox(null)).toEqual([]);
@@ -23,5 +25,24 @@ describe('scan inbox', () => {
     const list = parseInbox(await store.getKv(INBOX_KEY));
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ demo: true, keptPath: null, piecesSeen: 3 });
+  });
+
+  // Review §6.2: a saved scan is a photo on the phone, never a Closet item or something Kit can suggest.
+  it('a saved scan adds no Closet item and the Closet summary is untouched', async () => {
+    const store = createMemoryStore();
+    await store.init();
+    await saveDemoScan(store, 1000);
+    await saveDemoScan(store, 2000);
+    expect(parseInbox(await store.getKv(INBOX_KEY))).toHaveLength(2);
+    expect(await store.closet.all()).toEqual([]);
+    expect(await store.closetObs.all()).toEqual([]);
+  });
+  it('the scan feature never writes closet items (only the inbox key)', () => {
+    const fs = jest.requireActual<{ readFileSync(p: string, enc: 'utf8'): string }>('fs');
+    const path = jest.requireActual<{ join(...p: string[]): string }>('path');
+    const dir = path.join(__dirname, '..', 'features', 'scan');
+    for (const f of ['inbox.ts', 'ScanCameraScreen.tsx', 'ScanInboxSheet.tsx']) {
+      expect(fs.readFileSync(path.join(dir, f), 'utf8')).not.toMatch(/putItem|upsertItem|closetSummary|itemIds|patchCheckKeepCloset/);
+    }
   });
 });
