@@ -13,7 +13,6 @@ import { isHiddenFromAccessibility, screen, within } from '@testing-library/reac
 import type { Reading } from '@kitted/core';
 import { router } from 'expo-router';
 import { setStatusBarStyle, StatusBar } from 'expo-status-bar';
-import { PartsBreakdown } from '@/features/why/PartsBreakdown';
 import { ExampleCheckScreen } from '@/features/onboarding/ExampleCheckScreen';
 import { exampleCheck } from '@/features/onboarding/exampleCheck';
 import { drawnPieces } from '@/features/onboarding/outfitDrawing';
@@ -26,15 +25,15 @@ const life = setUpT38Tests();
 const CARD_LABEL =
   'Example fit check. Everyday. 7.5 out of 10, Put together. One fix: Swap the chunky sneakers for low-profile sneakers. 8 out of 10, Sharp.';
 const BUBBLE_LABEL = 'Drawn example outfit, Everyday: Charcoal denim jacket, White sweater, Grey drawstring trousers, Grey chunky sneakers.';
-const EXAMPLE_CARD_LABEL = 'Example fit check. Everyday. Score 7.5 out of 10, Put together. Good base. Swapping one piece gets you to 8.0.';
+const EXAMPLE_CARD_LABEL = 'Example fit check. Everyday. Score 7.5 out of 10, Put together. The short jacket works well with the wider trousers.';
 const FIX = 'Swap the chunky sneakers for low-profile sneakers';
 const FIX_TAG = 'Raises Shoes to 8 · free if you own one';
 const NEXT = 'Clean chunky sneakers lift Shoes to 7.5. Not enough to move the score yet.';
-const SUMMARY = 'Good base. Swapping one piece gets you to 8.0.';
+const SUMMARY = 'The short jacket works well with the wider trousers.';
 const INTRO = "Here's an example check. This is what you'll get.";
-const NOTE = 'A drawn example, scored by the same code as your photos. Nothing was sent.';
+const NOTE = 'Drawn example. Nothing sent or saved.';
 const TITLE = 'Look put together.\nWithout trying\ntoo hard.';
-const BODY = 'Send a fit. Get a score out of 10 and the two or three moves that raise it.';
+const BODY = 'Send an outfit photo. Get a score out of 10 and one change to try.';
 
 // ── OS1.1 · no photo ──────────────────────────────────────────────────────────────────────────────────────────────
 describe('OS1.1 · Welcome and the Example check show no photo', () => {
@@ -75,7 +74,7 @@ describe('OS1.1 · Welcome and the Example check show no photo', () => {
         expect(byId('example-bubble')).not.toBeNull();
         expect(artIn(byId('example-bubble')).length).toBe(4);
         expectNoPhoto();
-        await press(screen.getByText('Why 7.5?'));
+        await press(screen.getByText('Why the shoes?'));
         expectNoPhoto();
         await r.unmount();
       }
@@ -129,6 +128,7 @@ function expectBefore() {
 }
 function expectAfter() {
   expect(textAt('welcome-card-score')).toBe('8.0');
+  expect(textAt('welcome-card-starting-score')).toBe('7.5 →');
   expect(textAt('welcome-card-word-after')).toBe('Sharp');
   expect(textAt('welcome-card-detail-after')).toBe(FIX);
   expect(byId('drawn-piece-shoes-after')).not.toBeNull();
@@ -274,10 +274,10 @@ describe('OS1.3 · the swap', () => {
     expect(tree()).toBe(still);
   });
 
-  it('OS1.3 · Get started works during the swap', async () => {
+  it('OS1.3 · Find my style works during the swap', async () => {
     const r = await mount(<WelcomeScreen />);
     await advance(300);
-    await press(screen.getByText('Get started'));
+    await press(screen.getByText('Find my style'));
     expect(await mockT38.store.getKv('onboarding.step')).toBe('looks');
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/onboarding/looks');
@@ -312,14 +312,14 @@ describe('OS1.4 · Welcome reads as before', () => {
   it('OS1.4 · Welcome shows its headline, body and buttons, with sign-in only when accounts are on', async () => {
     const r = await mount(<WelcomeScreen />);
     const exactly = (s: string) => allNodes().filter((n) => n.type === 'Text' && textOf(n) === s);
-    for (const s of [TITLE, BODY, 'Get started', 'See an example check']) expect([s, exactly(s).length]).toEqual([s, 1]);
+    for (const s of [TITLE, BODY, 'Find my style', 'See an example check']) expect([s, exactly(s).length]).toEqual([s, 1]);
     expect(exactly(TITLE)[0]!.props.accessibilityRole).toBe('header');
     expect(screen.queryByText('I already have an account')).toBeNull();
     await r.unmount();
 
     mockT38.accounts = true;
     await mount(<WelcomeScreen />);
-    for (const s of [TITLE, BODY, 'Get started', 'See an example check', 'I already have an account']) expect([s, exactly(s).length]).toEqual([s, 1]);
+    for (const s of [TITLE, BODY, 'Find my style', 'See an example check', 'I already have an account']) expect([s, exactly(s).length]).toEqual([s, 1]);
     await press(screen.getByText('I already have an account'));
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/sheets/sign-in', params: { from: 'welcome' } });
@@ -384,7 +384,7 @@ describe('OS2.1 · the Example check shows the drawn outfit', () => {
   it('OS2.1 · the Example check shows the drawn bubble, the before card, the intro and the caption', async () => {
     await mount(<ExampleCheckScreen />);
     expect(screen.getAllByText('Kit')).toHaveLength(1);
-    expect(screen.getAllByText(INTRO)).toHaveLength(1);
+    expect(screen.getAllByText('Here’s the same outfit before the shoe swap.')).toHaveLength(1);
     // The bubble: one image, the before state, the caption row, not tappable.
     const bubble = getId('example-bubble');
     expect(bubble.props.accessible).toBe(true);
@@ -402,47 +402,42 @@ describe('OS2.1 · the Example check shows the drawn outfit', () => {
     expect(bubble.props.onPress).toBeUndefined();
     expect(bubble.props.onClick).toBeUndefined();
     // The result card, read-only, the before state (7.5); the after state isn't shown here.
-    const card = getId('example-card');
+    const card = getId('example-score');
     expect(card.props.accessibilityLabel).toBe(EXAMPLE_CARD_LABEL);
     const inCard = within(screen.getByTestId('example-card'));
-    for (const s of ['Example · Full', 'Everyday', '7.5', 'Put together', SUMMARY, '1', FIX, FIX_TAG, '→ 8.0', 'Next level', NEXT, 'Why 7.5?']) {
+    for (const s of ['Example fit check', '7.5', 'Put together', SUMMARY, 'One change to try', 'Swap the worn sneakers for a fresh, low-profile pair.', 'Why the shoes?']) {
       expect([s, inCard.queryAllByText(s).length]).toEqual([s, 1]);
     }
     const texts = allTexts();
-    expect(texts.filter((x) => x === '8.0' || x === 'Sharp')).toEqual([]);
+    expect(texts.filter(x => [FIX_TAG, NEXT, 'Next level', 'Sharp'].includes(x) || /8\.0/.test(x))).toEqual([]);
     expect(texts.filter((x) => /Not quite right|Re-check|Share/.test(x))).toEqual([]);
     expect(textAt('example-note')).toBe(NOTE);
-    expect(within(screen.getByTestId('example-dock')).getAllByText('Get started')).toHaveLength(1);
+    expect(within(screen.getByTestId('example-dock')).getAllByText('Find my style')).toHaveLength(1);
     expect(byId('example-math')).toBeNull();
     expect(byId('example-root')).not.toBeNull();
     // Back on the bar (from Welcome), no Close.
     expect(screen.getAllByLabelText('Back')).toHaveLength(1);
     expect(screen.queryByLabelText('Close')).toBeNull();
     // The dock from Welcome: step looks, then Looks.
-    await press(within(screen.getByTestId('example-dock')).getByText('Get started'));
+    await press(within(screen.getByTestId('example-dock')).getByText('Find my style'));
     expect(await mockT38.store.getKv('onboarding.step')).toBe('looks');
     expect(router.push).toHaveBeenCalledWith('/onboarding/looks');
   });
 
-  it('OS2.1 · Why 7.5? opens the math in place and Hide the math closes it', async () => {
+  it('OS2.1 · a separately accessible shoe explanation toggles without showing the math', async () => {
     await mount(<ExampleCheckScreen />);
+    const why = () => screen.getByRole('button', { name: 'Why the shoes?' });
+    const reason = 'The shoes suit the outfit. They look worn, so try cleaning them first.';
+    expect(screen.queryByText(reason)).toBeNull();
+    expect(why().props.accessibilityState.expanded).toBe(false);
+    await press(why());
+    expect(why().props.accessibilityState.expanded).toBe(true);
+    expect(screen.getAllByText(reason)).toHaveLength(1);
     expect(byId('example-math')).toBeNull();
-    await press(screen.getByText('Why 7.5?'));
-    expect(byId('example-math')).not.toBeNull();
-    expect(within(screen.getByTestId('example-math')).getAllByTestId('mock-parts-breakdown')).toHaveLength(1);
-    const call = jest.mocked(PartsBreakdown).mock.calls.at(-1)![0] as { parts: unknown; score: number };
-    expect(call.parts).toBe(exampleCheck()!.why);
-    expect(call.score).toBe(7.5);
-    expect(screen.getAllByText('Hide the math')).toHaveLength(1);
     expect(screen.queryByText('Why 7.5?')).toBeNull();
-    await press(screen.getByText('Hide the math'));
-    expect(byId('example-math')).toBeNull();
-    expect(screen.getAllByText('Why 7.5?')).toHaveLength(1);
-    expect(screen.queryByText('Hide the math')).toBeNull();
-    // Tapping the score opens it too.
-    await press(screen.getByTestId('mock-score-block'));
-    expect(byId('example-math')).not.toBeNull();
-    expect(screen.getAllByText('Hide the math')).toHaveLength(1);
+    await press(why());
+    expect(screen.queryByText(reason)).toBeNull();
+    expect(why().props.accessibilityState.expanded).toBe(false);
   });
 
   it('OS2.1 · as a sheet, from Consent and from Welcome, it keeps its words and its way out', async () => {
@@ -450,11 +445,11 @@ describe('OS2.1 · the Example check shows the drawn outfit', () => {
     const a = await mount(<ExampleCheckScreen mode="sheet" />);
     expect(screen.getAllByText(INTRO)).toHaveLength(1);
     expect(getId('example-bubble').props.accessibilityLabel).toBe(BUBBLE_LABEL);
-    expect(getId('example-card').props.accessibilityLabel).toBe(EXAMPLE_CARD_LABEL);
+    expect(getId('example-score').props.accessibilityLabel).toBe(EXAMPLE_CARD_LABEL);
     expect(textAt('example-note')).toBe(NOTE);
     expect(screen.queryByLabelText('Back')).toBeNull();
     expect(within(screen.getByTestId('example-dock')).getAllByText('Check my own fit')).toHaveLength(1);
-    expect(screen.queryByText('Get started')).toBeNull();
+    expect(screen.queryByText('Find my style')).toBeNull();
     await press(screen.getByLabelText('Close'));
     expect(router.back).toHaveBeenCalledTimes(1);
     jest.mocked(router.back).mockClear();
@@ -514,8 +509,8 @@ describe('OS2.2 · opening the example sends and saves nothing', () => {
   it('OS2.2 · opening the Example check from Welcome sends and saves nothing', async () => {
     await mount(<ExampleCheckScreen />);
     await advance(5000);
-    await press(screen.getByText('Why 7.5?'));
-    await press(screen.getByText('Hide the math'));
+    await press(screen.getByText('Why the shoes?'));
+    await press(screen.getByText('Why the shoes?'));
     await press(screen.getByLabelText('Back'));
     await advance(1000);
     expect(router.back).toHaveBeenCalledTimes(1);
@@ -528,8 +523,8 @@ describe('OS2.2 · opening the example sends and saves nothing', () => {
     // Opened twice in a row (the memoised example), then left by Close and by Check my own fit.
     const a = await mount(<ExampleCheckScreen mode="sheet" />);
     await advance(5000);
-    await press(screen.getByText('Why 7.5?'));
-    await press(screen.getByText('Hide the math'));
+    await press(screen.getByText('Why the shoes?'));
+    await press(screen.getByText('Why the shoes?'));
     await press(screen.getByLabelText('Close'));
     await a.unmount();
     await mount(<ExampleCheckScreen mode="sheet" />);
@@ -544,13 +539,13 @@ describe('OS2.2 · opening the example sends and saves nothing', () => {
   it('OS2.2 · opening the math and leaving send and save nothing', async () => {
     mockT38.params = { from: 'consent' };
     const r = await mount(<ExampleCheckScreen />);
-    await press(screen.getByText('Why 7.5?'));
+    await press(screen.getByText('Why the shoes?'));
     await advance(2000);
     await press(screen.getByText('Check my own fit'));
     await r.unmount();
     mockT38.params = {};
     const r2 = await mount(<ExampleCheckScreen />);
-    await press(screen.getByText('Why 7.5?'));
+    await press(screen.getByText('Why the shoes?'));
     await r2.unmount();
     await advance(2000);
     expect(life.watch.writes).toEqual([]);
@@ -558,14 +553,14 @@ describe('OS2.2 · opening the example sends and saves nothing', () => {
     await storeIsEmpty();
   });
 
-  it('OS2.2 · Welcome itself sends and saves nothing until Get started', async () => {
+  it('OS2.2 · Welcome itself sends and saves nothing until Find my style', async () => {
     await mount(<WelcomeScreen />);
     await advance(3000);
     await press(screen.getByText('See an example check'));
     expect(life.watch.writes).toEqual([]);
     expect(life.watch.changes).toEqual([]);
     await storeIsEmpty();
-    await press(screen.getByText('Get started'));
+    await press(screen.getByText('Find my style'));
     await advance(10);
     expect(life.watch.writes).toEqual(['kv:onboarding.step=looks']);
     expect(await mockT38.store.getKv('onboarding.step')).toBe('looks');

@@ -19,8 +19,8 @@
 import {
   advance, allNodes, byId, flat, flush, getId, idsInOrder, mockT39, mount, press, setUpT39Tests, textAt, textOf, themeFor, typeIn, type Node,
 } from '@/testing/t39ScreenMocks';
-import { buttonIn, dismissTeach, playStyleGame, pressId, seedRandom, setUpGame, SETTLE_MS, TAUGHT_KEY, TEACH, teachShown } from '@/testing/styleGameTestKit';
-import { act, fireEvent, isHiddenFromAccessibility, render, screen } from '@testing-library/react-native';
+import { buttonIn, playStyleGame, pressId, seedRandom, setUpGame, SETTLE_MS, TAUGHT_KEY, teachShown } from '@/testing/styleGameTestKit';
+import { act, fireEvent, isHiddenFromAccessibility, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, TextInput } from 'react-native';
 import { CONTROL_TEXT_MAX_SCALE } from '@/design-system/tokens';
 import * as Haptics from 'expo-haptics';
@@ -34,8 +34,7 @@ import { AddLookSheet } from '@/features/onboarding/AddLookSheet';
 import { StyleGameScreen } from '@/features/onboarding/StyleGameScreen';
 import { addToResults, endStyleGame, getStyleGame, playAgain, startOrResumeStyleGame } from '@/features/onboarding/styleGameSession';
 import { kvPolicy } from '@/sync/schema';
-import { showToast, toastWindowMs } from '@/features/toast/toast';
-import { ToastHost } from '@/features/toast/ToastHost';
+import { showToast } from '@/features/toast/toast';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -62,7 +61,7 @@ const life = setUpT39Tests();
 // ── The words (TESTING.md, exact) ─────────────────────────────────────────────────────────────────────────────────
 // The card's words changed on Nov 18 after a real tester (#503): "Is this your style?" with Yes / No.
 const TITLE = 'Is this your style?';
-const LINE = 'One outfit at a time.';
+const LINE = 'Your picks help Kit suggest outfits.';
 const HINT = 'Swipe right for Yes, left for No.';
 const YES = 'Yes';
 const NO = 'No';
@@ -70,12 +69,12 @@ const NO = 'No';
 const CHECK = "Just checking: left means it's not your style.";
 const START_OVER = 'Start over';
 const KEEP_GOING = 'Keep going';
-const PEEK_HINT = 'Not sure? Tap it for another outfit.';
-const RANK_TITLE = 'Now put them in order';
-const RANK_LINE = "Tap the one that's more you."; // the founder, Nov 18 (#502): no "You said Me to {n}."
+const PEEK_HINT = 'See another outfit';
+const RANK_TITLE = 'Which is more you?';
+const RANK_LINE = "Tap one. We’ll use your choices to rank the styles you liked."; // the founder, Nov 18 (#502): no "You said Me to {n}."
 const RES_TITLE = "Here's your style";
-const RES_LINE = 'Your top looks, in order. Not quite right? Drag, remove or add one.';
-const RES_ONE = 'Your top look. Not quite right? Add one, or play again.';
+const RES_LINE = 'Keep up to 3 looks. Drag your favorite to the top.';
+const RES_ONE = 'Your top look. Keep up to 3 looks or play again.';
 const RES_EMPTY = 'Add a look, or tell me in your words.'; // founder question F3, the coordinator's draft
 const NONE_TITLE = 'Nothing clicked yet';
 const NONE_LINE = 'Add a look you like, play again, or tell me in your words.';
@@ -279,7 +278,7 @@ async function tapCard() {
   await advance(50);
 }
 
-/** A finger put down on `start` (a node with no testID, such as the lesson's words) and dragged `dx` sideways in
+/** A finger put down on `start` (a descendant of the card) and dragged `dx` sideways in
  *  10 pt steps, then lifted, the way React Native's responder system routes it (verify round 3, T4): the start
  *  capture runs root first, then the start bubble deepest first; on each move another node on the path may take the
  *  touch (move capture, then move bubble) if the holder lets go; touch events bubble along the path. Each event
@@ -406,10 +405,10 @@ afterEach(() => {
 
 // ── SG1.1 · after Welcome ─────────────────────────────────────────────────────────────────────────────────────────
 describe('SG1.1 · Is this your style? after Welcome', () => {
-  it('SG1.1 · Get started opens Is this your style? on card 1 of 8', async () => {
+  it('SG1.1 · Find my style opens Is this your style? on card 1 of 8', async () => {
     let r = await mount(<WelcomeScreen />);
     await advance(5000);
-    await press(screen.getByText('Get started'));
+    await press(screen.getByText('Find my style'));
     expect(pushes()).toEqual(['/onboarding/looks']);
     await r.unmount();
 
@@ -423,12 +422,11 @@ describe('SG1.1 · Is this your style? after Welcome', () => {
     expect(label('game-card')).toBe(cardLabel(1, 1, 'workwear'));
     expect(label('game-card')!.startsWith('Outfit 1 of 8, view 1 of 2. ')).toBe(true);
     expect(drawnIn('game-card')).toEqual(['workwear.0']);
-    expect(Array.from({ length: 9 }, (_, i) => byId(`game-progress-dot-${i}`) !== null)).toEqual([true, true, true, true, true, true, true, true, false]);
+    expect(textAt('game-progress')).toBe('Style 1 of 8');
     expect(label('onb-progress')).toBe('Step 2 of 3');
     expect(textAt('game-hint')).toBe(HINT);
     expect(textAt('game-peek-hint')).toBe(PEEK_HINT);
-    // A fresh install: card 1 teaches the swipe first (SG1.4).
-    expect(screen.getAllByText(TEACH)).toHaveLength(1);
+    expect(teachShown()).toBe(false);
     await r.unmount();
   });
 });
@@ -512,20 +510,12 @@ describe('SG1.2 · answering', () => {
   });
 });
 
-// ── SG1.3 · the lean and the dots ─────────────────────────────────────────────────────────────────────────────────
-describe('SG1.3 · the lean and the dots', () => {
-  // SG1 (Nov 18, #503): "After it's dismissed, card 1 leans right then left once to show the swipe (never under Reduce
-  // Motion, never again)." The lean follows the overlay's tap, so it plays once per install: not before the tap, not
-  // after Play again, not after a relaunch. (Until Nov 18 it ran 1.4 s after card 1 appeared, in every game.)
-  // A walk through many renders: under the full suite's parallel load it has run past jest's 5 s (verify round 1, T3).
-  it('SG1.3 · card 1 leans once, after its overlay is tapped away, never under Reduce Motion', async () => {
+// ── SG1.3 · the lean and progress ─────────────────────────────────────────────────────────────────────────────────
+describe('SG1.3 · the lean and progress', () => {
+  it('SG1.3 · card 1 leans once without blocking answers, never under Reduce Motion', async () => {
     await setUpGame(store(), { seed: 42, me: [], cards: 0, taught: false });
     let r = await mount(<StyleGameScreen />);
-    expect(teachShown()).toBe(true);
-    await advance(5000);
-    expect(leanMoves(timing, spring)).toEqual([]); // not while the overlay shows
-    await dismissTeach();
-    // It has started within 1.45 s of the tap (verify round 1, T1).
+    expect(teachShown()).toBe(false);
     await advance(1450);
     expect(leanMoves(timing, spring).filter((v) => v > 0).length).toBeGreaterThanOrEqual(1);
     await advance(3000);
@@ -566,44 +556,34 @@ describe('SG1.3 · the lean and the dots', () => {
     expect(leanMoves(timing, spring)).toHaveLength(one.length);
     await r.unmount();
 
-    // Reduce Motion, fresh install: the overlay, then no lean at any time.
+    // Reduce Motion, fresh install: no overlay or lean at any time.
     timing.mockClear();
     spring.mockClear();
     endStyleGame();
     reduceMotion();
     await setUpGame(store(), { seed: 42, me: [], cards: 0, taught: false });
     r = await mount(<StyleGameScreen />);
-    expect(teachShown()).toBe(true);
-    await dismissTeach();
+    expect(teachShown()).toBe(false);
     await advance(10_000);
     expect(leanMoves(timing, spring)).toEqual([]);
     await r.unmount();
   }, 20000);
 
-  it('SG1.3 · the dots follow the answers', async () => {
+  it('SG1.3 · style count follows answers and Back', async () => {
     await setUpGame(store(), { seed: 42, me: ['workwear'], cards: 2 });
     await mount(<StyleGameScreen />);
-    const dot = (i: number) => flat(getId(`game-progress-dot-${i}`));
-    expect([dot(0).width, dot(0).backgroundColor]).toEqual([6, ink()]);
-    expect([dot(1).width, dot(1).backgroundColor]).toEqual([6, ink()]);
-    expect([dot(2).width, dot(2).backgroundColor]).toEqual([22, ink()]);
-    for (let i = 3; i < 8; i++) {
-      expect([i, dot(i).width]).toEqual([i, 6]);
-      expect([i, dot(i).backgroundColor === ink()]).toEqual([i, false]);
-    }
-    expect(isHiddenFromAccessibility(getId('game-progress') as never)).toBe(true);
-    // One more answer: the pill moves on.
+    expect(textAt('game-progress')).toBe('Style 3 of 8');
     await pressId('game-notme');
     await advance(SETTLE_MS);
-    expect([dot(2).width, dot(2).backgroundColor]).toEqual([6, ink()]);
-    expect([dot(3).width, dot(3).backgroundColor]).toEqual([22, ink()]);
-    expect(dot(4).backgroundColor === ink()).toBe(false);
+    expect(textAt('game-progress')).toBe('Style 4 of 8');
+    await press(backButton());
+    expect(textAt('game-progress')).toBe('Style 3 of 8');
   });
 });
 
-// ── SG2.1 · Now put them in order ─────────────────────────────────────────────────────────────────────────────────
+// ── SG2.1 · Which is more you? ─────────────────────────────────────────────────────────────────────────────────
 describe('SG2.1 · the ranking', () => {
-  it('SG2.1 · Now put them in order shows two Me\'s on their second outfits', async () => {
+  it('SG2.1 · Which is more you? shows two Me\'s on their second outfits', async () => {
     await setUpGame(store(), SCREEN_303);
     expect(st().stage).toBe('ranking');
     await mount(<StyleGameScreen />);
@@ -699,18 +679,12 @@ describe('SG3.1 · Here\'s your style: drag and remove', () => {
     await press(getId('results-row-1-remove'));
     expect(rowNames()).toEqual(['Streetwear', 'Outdoor']);
     expect(picks()).toEqual(['streetwear', 'outdoor']);
-    const calls = (showToast as jest.Mock).mock.calls;
-    expect(calls).toHaveLength(1);
-    expect(calls[0]![0]).toBe('Removed Vintage sport');
-    expect(typeof calls[0]![1]).toBe('function');
-    // The app's toast: 5 s (10 s with VoiceOver), not the 8 s removal window.
-    const o = calls[0]![2] as { ms?: number } | undefined;
-    expect(toastWindowMs({ ms: o?.ms }, false)).toBe(5000);
-    expect(toastWindowMs({ ms: o?.ms }, true)).toBe(10_000);
-    await act(async () => {
-      await (calls[0]![1] as () => Promise<void>)();
-    });
-    await flush();
+    expect(showToast).not.toHaveBeenCalled();
+    await advance(12000);
+    expect(textOf(getId('results-notice'))).toContain('Removed Vintage sport');
+    await pressId('results-undo');
+    expect(byId('results-notice')).toBeNull();
+    expect(pushes()).toEqual([]);
     expect(rowNames()).toEqual(['Streetwear', 'Vintage sport', 'Outdoor']);
     expect(picks()).toEqual(['streetwear', 'vintage_sport', 'outdoor']);
   });
@@ -800,7 +774,7 @@ describe('SG4.1 · Add a look', () => {
       }
       await r.unmount();
     }
-    expect(present).toEqual([['304', ADD], ['305', ADD], ['310', ADD], ['313', ADD]]);
+    expect(present).toEqual([['304', 'Replace Outdoor'], ['305', ADD], ['310', ADD], ['313', ADD]]);
 
     // 312: Minimal and Workwear.
     endStyleGame();
@@ -1024,27 +998,20 @@ describe('SG7.2 · Add a look on a full list', () => {
     await setUpGame(store(), { seed: 42, me: OVW, prefer: OVW });
     expect(picks()).toEqual(OVW);
     const sheet = await mount(<AddLookSheet />);
+    expect(screen.getByText('Replace Workwear')).toBeTruthy();
     const tiles = idsInOrder().filter((id) => id.startsWith('addlook-tile-'));
     expect(tiles).toEqual(['streetwear', 'minimalist', 'smart_casual', 'classic_prep', 'tailored'].map((k) => `addlook-tile-${k}`));
     await press(getId('addlook-tile-streetwear'));
     await advance(SETTLE_MS);
     expect(picks()).toEqual(['outdoor', 'vintage_sport', 'streetwear']);
-    const calls = (showToast as jest.Mock).mock.calls;
-    expect(calls).toHaveLength(1);
-    expect(calls[0]![0]).toBe('Streetwear in, Workwear out');
-    expect(typeof calls[0]![1]).toBe('function');
-    expect(toastWindowMs({ ms: (calls[0]![2] as { ms?: number } | undefined)?.ms }, false)).toBe(5000);
-    // The toast host draws Undo for it.
-    const host = await render(<ToastHost />);
-    await flush();
-    expect(screen.getAllByText(t('common.undo')).length).toBeGreaterThanOrEqual(1);
-    await host.unmount();
-    await act(async () => {
-      await (calls[0]![1] as () => Promise<void>)();
-    });
-    await flush();
-    expect(picks()).toEqual(OVW);
     await sheet.unmount();
+    const host = await mount(<StyleGameScreen />);
+    expect(textOf(getId('results-add'))).toBe('Replace Streetwear');
+    expect(textOf(getId('results-notice'))).toContain('Streetwear in, Workwear out');
+    await pressId('results-undo');
+    expect(picks()).toEqual(OVW);
+    expect(textOf(getId('results-add'))).toBe('Replace Workwear');
+    await host.unmount();
 
     // Back after the swap (instead of Undo): the same three.
     await act(async () => {
@@ -1215,10 +1182,10 @@ describe('SG9.1 · access', () => {
     await a11yAction('results-row-1', 'moveUp');
     expect(picks()).toEqual(['streetwear', 'vintage_sport', 'outdoor']);
     expect(announced()).toContain('Streetwear, now 1 of 3');
-    // Remove: as ×, with its toast (the toast host announces it).
+    // Remove: as ×, with its own Undo.
     await a11yAction('results-row-2', 'remove');
     expect(picks()).toEqual(['streetwear', 'vintage_sport']);
-    expect((showToast as jest.Mock).mock.calls.map((c) => c[0])).toEqual(['Removed Outdoor']);
+    expect(textOf(getId('results-notice'))).toContain('Removed Outdoor');
   });
 
   // A walk through many renders: under the full suite's parallel load it has run past jest's 5 s (verify round 1, T3).
@@ -1309,7 +1276,7 @@ describe('SG9.1 · access', () => {
       return [id, texts.length > 0, texts.some((n) => n.props.maxFontSizeMultiplier === CONTROL_TEXT_MAX_SCALE)];
     };
     expect(CONTROL_TEXT_MAX_SCALE).toBe(2);
-    expect(capped('results-add', ADD)).toEqual(['results-add', true, true]);
+    expect(capped('results-add', 'Replace Outdoor')).toEqual(['results-add', true, true]);
     expect(capped('results-words-link', WORDS_LINK)).toEqual(['results-words-link', true, true]);
     expect(capped('results-play-again', PLAY_AGAIN)).toEqual(['results-play-again', true, true]);
     await press(buttonIn('results-words-link'));
@@ -1321,22 +1288,19 @@ describe('SG9.1 · access', () => {
 });
 
 // ── F1.1 · setup to Stylist ───────────────────────────────────────────────────────────────────────────────────────
-describe('F1.1 · setup in 16 taps', () => {
+describe('F1.1 · setup in 15 taps', () => {
   // A walk through many renders: under the full suite's parallel load it has run past jest's 5 s (verify round 1, T3).
-  it('F1.1 · setup with 3 Me\'s is at most 16 taps to Stylist, the lesson\'s tap included', async () => {
+  it('F1.1 · setup with 3 Me\'s is at most 15 taps to Stylist', async () => {
     fixRandom(42);
     let presses = 0;
     let r = await mount(<WelcomeScreen />);
     await advance(5000);
-    await press(screen.getByText('Get started'));
+    await press(screen.getByText('Find my style'));
     presses++;
     await r.unmount();
     r = await mount(<StyleGameScreen />);
-    // F1.1 is 18 taps to the camera since Nov 18 (#504): the card-1 lesson (SG1.4) keeps its own tap. In-screen that
-    // is 16 (18 less Check my fit and Agree, as 15 came from 17): Get started, the lesson, 8 cards, up to 3
-    // this-or-thats, Continue, an age, Continue. Seed 42 deals 3 this-or-thats, so the walk is exactly 16: one extra
-    // tap anywhere fails it. A fresh install shows the lesson, so its tap is in this count, never skipped.
-    expect(teachShown()).toBe(true);
+    // No tap needed before the first answer.
+    expect(teachShown()).toBe(false);
     presses += await playStyleGame({ me: 3 });
     expect(textAt('results-title')).toBe(RES_TITLE);
     expect(st().results?.picks).toHaveLength(3);
@@ -1354,7 +1318,7 @@ describe('F1.1 · setup in 16 taps', () => {
     presses++;
     await advance(5000);
     await r.unmount();
-    expect(presses).toBeLessThanOrEqual(16);
+    expect(presses).toBeLessThanOrEqual(15);
     expect(pushes()).toEqual(['/onboarding/looks', '/onboarding/basics']);
     expect(replaces()).toEqual(['/']);
     expect([...pushes(), ...replaces()].filter((p) => /camera|paywall|sign-in|consent/.test(p))).toEqual([]);
@@ -1362,61 +1326,21 @@ describe('F1.1 · setup in 16 taps', () => {
   }, 20000);
 });
 
-// ── SG1.4 · card 1 teaches the swipe (Nov 18, #503) ──────────────────────────────────────────────────────────────
-// The flag: the swipe is taught once kv `onboarding.swipeTaught` holds any value (kept on this phone); dismissing the
-// overlay writes it. setUpGame sets it unless `taught: false` (a fresh install).
-describe('SG1.4 · card 1 teaches the swipe', () => {
-  it('SG1.4 · on a fresh install card 1 shows the overlay; Yes, No and a swipe do nothing until a tap dismisses it', async () => {
+describe('SG1.4 · first card accepts input immediately', () => {
+  it.each([120, -120])('accepts a first swipe of %i even from the outfit link', async dx => {
     await setUpGame(store(), { seed: 42, me: [], cards: 0, taught: false });
     await mount(<StyleGameScreen />);
-    expect(screen.getAllByText(TEACH)).toHaveLength(1);
-    expect(label('game-card')).toBe(cardLabel(1, 1, 'workwear'));
-    // Yes and No are dimmed and do nothing; a swipe is ignored.
-    expect([isDisabled(buttonIn('game-me')), isDisabled(buttonIn('game-notme'))]).toEqual([true, true]);
-    await pressId('game-me');
-    await advance(SETTLE_MS);
-    await pressId('game-notme');
-    await advance(SETTLE_MS);
-    // A swipe: an overlay laid over the card (inside it, or pinned over it) takes the touch first, so the card never
-    // sees it; otherwise the card's own handlers must ignore it.
-    const words = screen.getAllByText(TEACH)[0] as unknown as Node;
-    const claimer = [words, ...ancestors(words)].find((n) => typeof n.props.onStartShouldSetResponder === 'function');
-    const inCard = !!claimer && (claimer === getId('game-card') ? false : ancestors(claimer).includes(getId('game-card')));
-    const pinned = !!claimer && [claimer, ...ancestors(claimer)].some((n) => flat(n).position === 'absolute');
-    if (!(inCard || pinned)) {
-      await swipeCard(120);
-      await swipeCard(-120);
-    }
-    // And a swipe that starts on the lesson itself (verify round 3, T4): ±120 pt across its words, released inside
-    // it. SG1.4: "while it shows, Yes, No and a swipe do nothing", so a moved press must not dismiss it either.
-    await swipeFrom(screen.getAllByText(TEACH)[0] as unknown as Node, 120);
-    expect(screen.getAllByText(TEACH)).toHaveLength(1);
-    expect(await store().getKv(TAUGHT_KEY)).toBeNull();
-    await swipeFrom(screen.getAllByText(TEACH)[0] as unknown as Node, -120);
-    expect(screen.getAllByText(TEACH)).toHaveLength(1);
-    expect(await store().getKv(TAUGHT_KEY)).toBeNull();
-    expect(st().game.answers).toEqual([]);
-    expect(impacts()).toEqual([]);
-    expect(label('game-card')).toBe(cardLabel(1, 1, 'workwear'));
-    expect(teachShown()).toBe(true);
-    expect(await store().getKv(TAUGHT_KEY)).toBeNull();
-    // One tap dismisses it (and isn't a peek): the flag is written, Yes and No work.
-    expect(await dismissTeach()).toBe(1);
     expect(teachShown()).toBe(false);
-    expect(await store().getKv(TAUGHT_KEY)).not.toBeNull();
-    expect(drawnIn('game-card')).toEqual(['workwear.0']);
-    expect(st().game.answers).toEqual([]);
     expect([isDisabled(buttonIn('game-me')), isDisabled(buttonIn('game-notme'))]).toEqual([false, false]);
-    await pressId('game-me');
-    await advance(SETTLE_MS);
-    expect(answers()).toEqual(['workwear Me']);
+    await swipeFrom(getId('game-peek-hint'), dx);
+    expect(answers()).toEqual([dx > 0 ? 'workwear Me' : 'workwear Not me']);
+    expect(textAt('game-progress')).toBe('Style 2 of 8');
   });
 
-  it('SG1.4 · the overlay shows on the first game only: not after Play again or a relaunch', async () => {
+  it('SG1.4 · no overlay on first visit, Play again or relaunch', async () => {
     await setUpGame(store(), { seed: 42, me: [], cards: 0, taught: false });
     let r = await mount(<StyleGameScreen />);
-    expect(teachShown()).toBe(true);
-    await dismissTeach();
+    expect(teachShown()).toBe(false);
     await act(async () => {
       await playAgain(store(), seedRandom(7));
     });

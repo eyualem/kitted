@@ -71,7 +71,7 @@ Before step 1 of Normal or Strict:
 - If the drawing shows the spec is wrong or silent on **behaviour**, that's a spec change: ask him per CLAUDE.md.
 
 ## Screenshots
-Metro running (`preview_start` name `kitted-web`), the main Simulator `111D0A09-C2CA-4F72-BF3C-44019A05C89D` (at most two booted, never `EF7ADF2A`). `xcrun simctl launch <udid> com.trykitted.kitted -demoScreen <n> -theme light -demoLatency 0`, then `xcrun simctl io <udid> screenshot tasks/<ID>/shots/<NN>-<state>-light.png` (tiny: `shots/<ID>/`, committed, and linked from the PR body). Largest text: `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`, and back to `large` after. Add a demo screen if the state has none. Shut down any Simulator you booted.
+Metro running (`preview_start` name `kitted-web`), the main Simulator `75971F51-4692-47DC-AB79-6274569B6C31` (at most two booted). `xcrun simctl launch <udid> com.trykitted.kitted -demoScreen <n> -theme light -demoLatency 0`, then `xcrun simctl io <udid> screenshot tasks/<ID>/shots/<NN>-<state>-light.png` (tiny: `shots/<ID>/`, committed, and linked from the PR body). Largest text: `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`, and back to `large` after. Add a demo screen if the state has none. Shut down any Simulator you booted.
 
 ## Finish (every size)
 - Push. Open the PR, titled `<ID>: <plain task>`. The body says what he'll see, what's real and what's mocked, what wasn't checked, the review's verdict (normal and strict), and the screenshots (for a designed task, each frame next to its built screen). Don't merge: that's his yes.

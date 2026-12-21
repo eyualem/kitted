@@ -45,7 +45,7 @@ export default function PlanUsageScreen() {
         </KCard>
       </View>
 
-      <Section label={t('usage.today')} footer={t('usage.resets')}>
+      <Section label={t('usage.today')} footer={today.snap.checksUsed >= today.snap.checkLimit ? t('usage.nextCheck') : t('usage.resets')}>
         {lines.map((l) => (
           <ValueRow key={l.key} label={l.label} value={l.value} spoken={l.spoken} />
         ))}

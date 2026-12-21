@@ -2,7 +2,7 @@
 # and 21 questions, then You and Plan & usage; then the morning card with the day's checks used (259).
 # After every step nothing is for sale and no paywall is open (../common/beta-nothing-to-buy.yaml).
 # Sample photos 4–7 (s15, s12, s25, s05) are not in the demo's story, so each one is a new check.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T14-beta-limits.yaml (Metro running)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T14-beta-limits.yaml (Metro running)
 # Matching: Maestro (2.12.1) matches a pattern against an element's WHOLE text or VoiceOver label (a full regex match).
 # The Stylist title, the limit and saved cards, Kit's lines, You's Today card, the Plan & usage card and rows, and
 # Settings' rows are each ONE VoiceOver element whose label joins their parts (e.g. "Stylist, 1 photo waiting to
@@ -33,7 +33,7 @@ name: FP7.5 · four photos and 21 questions on beta
 - extendedWaitUntil:
     visible: "Fit check, .*Score .* out of 10.*"
     timeout: 30000
-- assertNotVisible: ".*That's today's 3 fit checks\\..*"
+- assertNotVisible: ".*You've used today's 3 checks\\..*"
 - assertNotVisible: ".*Daily limit.*"
 - runFlow: ../common/beta-nothing-to-buy.yaml
 - runFlow:
@@ -43,7 +43,7 @@ name: FP7.5 · four photos and 21 questions on beta
 - extendedWaitUntil:
     visible: "Fit check, .*Score .* out of 10.*"
     timeout: 30000
-- assertNotVisible: ".*That's today's 3 fit checks\\..*"
+- assertNotVisible: ".*You've used today's 3 checks\\..*"
 - assertNotVisible: ".*Daily limit.*"
 - runFlow: ../common/beta-nothing-to-buy.yaml
 - runFlow:
@@ -53,7 +53,7 @@ name: FP7.5 · four photos and 21 questions on beta
 - extendedWaitUntil:
     visible: "Fit check, .*Score .* out of 10.*"
     timeout: 30000
-- assertNotVisible: ".*That's today's 3 fit checks\\..*"
+- assertNotVisible: ".*You've used today's 3 checks\\..*"
 - assertNotVisible: ".*Daily limit.*"
 - runFlow: ../common/beta-nothing-to-buy.yaml
 # All three counted: You's Today card says none left.
@@ -62,7 +62,7 @@ name: FP7.5 · four photos and 21 questions on beta
 - openLink: "kitted://you"
 - scrollUntilVisible:
     element:
-      text: "Today\\. resets at 4 am\\. 0 of 3 fit checks left · 20 of 20 questions left"
+      text: "Today\\. Next check at 4 a\\.m\\. No checks left · 20 questions left\\."
     direction: DOWN
     timeout: 15000
 - runFlow: ../common/beta-nothing-to-buy.yaml
@@ -75,19 +75,19 @@ name: FP7.5 · four photos and 21 questions on beta
       N: "7"
 # The card is one VoiceOver element: tag, title and body word for word ("Resets at 4 am" isn't read; as built).
 - extendedWaitUntil:
-    visible: "Daily limit\\. That's today's 3 fit checks\\. I'll save this photo and score it after 4 am\\."
+    visible: "Daily limit\\. You've used today's 3 checks\\. Save this photo on this phone and decide tomorrow\\?"
     timeout: 15000
-- assertVisible: "Stylist, 1 photo waiting to score"
+- assertVisible: "Stylist, 1 photo saved for later"
 - assertNotVisible: ".*Score it now with Pro.*"
 - assertNotVisible: ".*Try Pro.*"
 - runFlow: ../common/beta-nothing-to-buy.yaml
-# Its one button ("Save for tomorrow", a VoiceOver action on the card, so not its own element; the words are
-# checked by betaLimits.test.ts and the demo 253 screen) fills the bottom of the card: tap there.
+# Its one button ("Save for later", a VoiceOver action on the card, so not its own element; the words are
+# checked by betaLimits.test.ts and the demo 253 screen) sits above the Discard photo link (about two thirds down the card): tap there. Position not re-checked on the Simulator.
 - tapOn:
-    text: "Daily limit\\. That's today's 3 fit checks\\. I'll save this photo and score it after 4 am\\."
-    point: "50%,80%"
+    text: "Daily limit\\. You've used today's 3 checks\\. Save this photo on this phone and decide tomorrow\\?"
+    point: "50%,66%"
 - extendedWaitUntil:
-    visible: "Waiting to score\\. After 4 am\\. Saved\\. I'll score it when you open Kitted after 4 am\\."
+    visible: "Saved for later\\. After 4 a\\.m\\. Saved on this phone\\. After 4 a\\.m\\., we'll ask before scoring\\. Nothing has been sent for scoring\\."
     timeout: 10000
 - assertNotVisible: ".*Daily limit.*"
 - assertNotVisible: ".*It uses tomorrow's free check.*"
@@ -103,10 +103,10 @@ name: FP7.5 · four photos and 21 questions on beta
       - tapOn: "Send"
       - waitForAnimationToEnd:
           timeout: 10000
-# The saved photo still waits, so the subtitle keeps "1 photo waiting to score" over "{n} questions left today"
+# The saved photo still waits, so the subtitle keeps "1 photo saved for later" over "{n} questions left today"
 # (FP7: a waiting photo keeps its priority; IMPLEMENTATION.md: held first). The count of 20 is proven below by You's
 # Today card (0 of 20 left) and Plan & usage (20 of 20 used), and here by no question being refused early.
-- assertVisible: "Stylist, 1 photo waiting to score"
+- assertVisible: "Stylist, 1 photo saved for later"
 - assertNotVisible: "Stylist, .*questions? left today"
 - assertNotVisible: ".*That's 20 questions today\\. More at 4 am\\..*"
 - tapOn: "Ask Kit.*"
@@ -124,7 +124,7 @@ name: FP7.5 · four photos and 21 questions on beta
 - openLink: "kitted://you"
 - scrollUntilVisible:
     element:
-      text: "Today\\. resets at 4 am\\. 0 of 3 fit checks left · 0 of 20 questions left"
+      text: "Today\\. Next check at 4 a\\.m\\. No checks left · No questions left\\."
     direction: DOWN
     timeout: 15000
 - assertNotVisible: ".*Today's check: done.*"
@@ -138,12 +138,12 @@ name: FP7.5 · four photos and 21 questions on beta
 - runFlow: ../common/beta-nothing-to-buy.yaml
 - tapOn: "Plan & usage, Kitted beta"
 # The status card is one element ("Kitted beta. 3 fit checks and 20 questions a day · resets at 4 am"), and so is
-# each usage row ("Fit checks, 3 of 3 used").
+# each usage row ("Fit checks, No checks left").
 - extendedWaitUntil:
     visible: "Kitted beta\\. 3 fit checks and 20 questions a day · resets at 4 am"
     timeout: 10000
-- assertVisible: "Fit checks, 3 of 3 used"
-- assertVisible: "Questions, 20 of 20 used"
+- assertVisible: "Fit checks, No checks left"
+- assertVisible: "Questions, No questions left"
 - assertNotVisible: ".*See Pro.*"
 - runFlow: ../common/beta-nothing-to-buy.yaml
 

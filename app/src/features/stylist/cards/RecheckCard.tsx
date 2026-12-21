@@ -87,7 +87,7 @@ function ScoredRecheck({ row, parent, readOnly }: { row: FitCheckRow; parent: { 
         onAccessibilityAction={() => router.push(`/camera?mode=recheck&parent=${row.parentId}`)}
       >
         <KCardSection gap={12}>
-          <TagLine left={t('card.tag.recheck')} right={occasionWord} />
+          <TagLine left={t('card.tag.recheck')} right={occasionWord} rightIcon="tag" />
           <ScoreBlock score={now} />
           <KText role="cardSummary">{t('recheck.samePhoto')}</KText>
         </KCardSection>
@@ -162,7 +162,7 @@ function ScoredRecheck({ row, parent, readOnly }: { row: FitCheckRow; parent: { 
     >
       <Pressable onPress={() => setOpened(true)} disabled={open} accessible={false}>
       <KCardSection gap={12}>
-        <TagLine left={t('card.tag.recheck')} right={occasion} />
+        <TagLine left={t('card.tag.recheck')} right={occasion} rightIcon="tag" />
         {notSeen ? (
           <>
             {/* was → now, the same number: the old score shows, so it's plain nothing moved. */}

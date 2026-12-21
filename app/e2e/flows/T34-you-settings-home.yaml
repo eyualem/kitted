@@ -1,7 +1,7 @@
 # T34 · SY1 (specs/setup-and-you.md): You is the settings home. No gear and no Settings page; Settings' rows sit on You
 # under the style card, What Kit knows and Today; each opens what it opened before, and Back from each page reads "You".
 # Replayed on every later task. Steps are named for their criterion (tasks/T34/TESTING.md).
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T34-you-settings-home.yaml (Metro running)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T34-you-settings-home.yaml (Metro running)
 # Matching: Maestro matches a pattern against an element's WHOLE text or VoiceOver label (a full regex match). A row is
 # ONE VoiceOver element ("Plan & usage, Free plan"), and the views inside it aren't in the hierarchy, so the steps
 # match those exact labels, and a must-not uses ".*words.*" where a longer label could hide the words.

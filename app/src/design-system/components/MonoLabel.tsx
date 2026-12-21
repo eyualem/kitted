@@ -33,14 +33,18 @@ export interface TagLineProps {
   rightHint?: string;
   /** Spoken form, e.g. "Fit check, full. Occasion: Date. Double-tap to change." */
   accessibilityLabel?: string;
+  /** A small icon before the right side. 'tag' marks it as the occasion, as in the Going-for line, so "Date" on its own
+   *  doesn't read as a calendar date (HCI review, Dec 21: Nielsen 2, match with the real world). */
+  rightIcon?: 'tag';
 }
 
-export function TagLine({ left, right, onPressRight, rightColor = 'ink2', rightHint, accessibilityLabel }: TagLineProps) {
+export function TagLine({ left, right, onPressRight, rightColor = 'ink2', rightHint, accessibilityLabel, rightIcon }: TagLineProps) {
   const { isAccessibilitySize } = useTheme();
   const spoken = accessibilityLabel ?? [left.replace(/ · /g, ', '), right].filter(Boolean).join('. ');
   const chevron = onPressRight && rightColor === 'ink2';
   const rightText = right ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      {rightIcon ? <Icon name={rightIcon} size="small" weight="semibold" color="ink2" scalesWithText /> : null}
       <MonoLabel color={rightColor === 'accent' ? 'ink' : rightColor}>{right}</MonoLabel>
       {chevron ? <Icon name="chevronDown" size={10} weight="semibold" color="ink2" scalesWithText /> : null}
     </View>

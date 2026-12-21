@@ -489,14 +489,15 @@ function ScoredCard({ row, wxTip, asked, readOnly }: { row: FitCheckRow; wxTip: 
             }} />
           )
         ) : null}
-        {/* Folded, a tap anywhere on the rating opens the card; open, the score opens Why as before. */}
+        {/* Folded, a tap on the rating opens the card; the score itself always opens Why, and See details folds and opens
+            (the HCI review, Dec 21: one target, one meaning). */}
         <Pressable onPress={() => setOpen(true)} disabled={open} accessible={false}>
         <KCardSection>
           <LensTagline row={row} left={t(partial ? 'card.tag.partial' : 'card.tag.full')} occasionHere={!gf} readOnly={readOnly} />
           {partial || finished ? (
             <>
               <View ref={attachScore} onLayout={onScoreLayout} collapsable={false}>
-                <ScoreBlock score={score} partialLabel={partialText} partialDone={finished} onPress={open ? go.why : () => setOpen(true)} reveal={blockReveal} />
+                <ScoreBlock score={score} partialLabel={partialText} partialDone={finished} onPress={go.why} reveal={blockReveal} />
               </View>
               {row.explanation ? (
                 <RevealStepView t={rt} step={plan?.summary}>
@@ -506,10 +507,21 @@ function ScoredCard({ row, wxTip, asked, readOnly }: { row: FitCheckRow; wxTip: 
             </>
           ) : (
             <View ref={attachScore} onLayout={onScoreLayout} collapsable={false}>
-              <ScoreBlock score={score} verdict={row.explanation ?? undefined} onPress={open ? go.why : () => setOpen(true)} reveal={blockReveal} />
+              <ScoreBlock score={score} verdict={row.explanation ?? undefined} onPress={go.why} reveal={blockReveal} />
             </View>
           )}
           {/* "Reads as …" moved into the Why sheet (#205, #209). */}
+          {/* Folded: the top change, so the card keeps Welcome's promise of "one change to try" without a tap (the HCI
+              review, Dec 21). Open, the numbered fixes below say it, so it isn't drawn twice. No gain number here: the
+              folded card never shows a score he hasn't earned. */}
+          {!open && top ? (
+            <RevealStepView t={rt} step={plan?.fixes[0]}>
+              <View style={{ gap: 2, paddingTop: 2 }}>
+                <KText variant="footnote" weight="600" color="ink3">{t('card.tryThis')}</KText>
+                <KText variant="body" weight="600">{top.copy}</KText>
+              </View>
+            </RevealStepView>
+          ) : null}
           {skippedAs && changeAnswer ? (
             <RevealStepView t={rt} step={plan?.summary}>
               <SkippedLine choice={skippedAs} onPress={changeAnswer} />
@@ -627,11 +639,12 @@ function ScoredCard({ row, wxTip, asked, readOnly }: { row: FitCheckRow; wxTip: 
 function LensTagline({ row, left, occasionHere = true, readOnly = false }: { row: FitCheckRow; left: string; occasionHere?: boolean; readOnly?: boolean }) {
   if (!occasionHere) return <MonoLabel>{left}</MonoLabel>;
   // Past chats: the occasion it was scored for, as a plain label (no tray, so an old check can't be re-scored).
-  if (readOnly) return <TagLine left={left} right={occasionLabel(row.occasion)} />;
+  if (readOnly) return <TagLine left={left} right={occasionLabel(row.occasion)} rightIcon="tag" />;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
       <MonoLabel>{left}</MonoLabel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="tag" size="small" weight="semibold" color="ink2" scalesWithText />
         <MorphPicker
           plain
           label={occasionLabel(row.occasion)}

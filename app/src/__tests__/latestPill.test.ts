@@ -56,7 +56,7 @@ describe('L2 · the pill', () => {
     // Amended after the Simulator (#353): an animated style kept with no view, reading the toast's room, left every
     // toast on Stylist invisible.
     expect(screen).toMatch(/function PillDock\([\s\S]{0,200}useAnimatedStyle\(\(\) => \(\{ bottom: base\.value \+ lift\.value \}\)\)/);
-    expect(screen).toMatch(/\{pill && !toast \? <PillDock /);
+    expect(screen).toMatch(/\{!fresh && pill && !toast \? <PillDock /); // not on the fresh first chat (log #537)
     // The old always-on style is gone.
     expect(screen).not.toMatch(/pillStyle/);
   });

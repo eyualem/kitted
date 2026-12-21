@@ -25,7 +25,7 @@ import { HeldReadyCard } from '@/features/held/HeldReadyCard';
 import { LimitCard } from '@/features/held/LimitCard';
 import { AccountOfferCard } from '@/features/account/AccountOfferCard';
 import { AboutYouCard } from '@/features/aboutYou/AboutYouCard';
-import { NoConsentCard } from '@/features/onboarding/NoConsentCard';
+import { NoConsentCard, OfferReply } from '@/features/onboarding/NoConsentCard';
 import { FirstCheckOfferCard } from '@/features/onboarding/FirstCheckOfferCard';
 import { InviteCard } from '@/features/finish/InviteCard';
 import { NotifyAskCard } from '@/features/finish/NotifyAskCard';
@@ -34,9 +34,10 @@ import { occasionLabel, type ThreadItem } from './thread';
 
 /** `readOnly`: Past chats (#276): an earlier day's check cards can't be changed, only read (Why, the photo). */
 /** `enter`: the just-finished answer's card and taps get their own beat (log #510); the screen says when, Past chats never. */
-export function ThreadRow({ item, readOnly = false, followUps, enter }: { item: ThreadItem; readOnly?: boolean; followUps?: readonly string[]; enter?: boolean }) {
+export function ThreadRow({ item, hello, offerReply, pending, readOnly = false, followUps, enter }: { item: ThreadItem; hello?: string; offerReply?: boolean; pending?: boolean; readOnly?: boolean; followUps?: readonly string[]; enter?: boolean }) {
   if (item.type === 'stamp') return <DayStamp>{item.text}</DayStamp>;
   const m = item.message;
+  if (offerReply && !readOnly) return <OfferReply off={m.cardType === 'turnOnChecks'} showHeader={item.showWho} active={!!pending} />;
   if (m.kind === 'photo') return <PhotoMessage m={m} />;
   if (m.kind === 'card') {
     if (m.cardType === 'fitCheck' && m.fitCheckId) return <FitCheckCard checkId={m.fitCheckId} readOnly={readOnly} />;
@@ -72,7 +73,7 @@ export function ThreadRow({ item, readOnly = false, followUps, enter }: { item: 
     }
     return null;
   }
-  const text = m.payload.aiNote ? t('stylist.aiNote') : m.text ?? '';
+  const text = m.payload.aiNote ? hello ?? t('stylist.aiNote') : m.text ?? '';
   if (m.role === 'user') return <UserBubble>{text}</UserBubble>;
   // fail.ask (07 §6.4): Retry asks the same question again, in this line's place, while it's the newest row.
   if (typeof m.payload.askRetry === 'string') {

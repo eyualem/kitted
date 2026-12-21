@@ -1,18 +1,16 @@
 # T39 · OS3.1, OS3.2, OS5.1, OS5.2 (Agree), OS5.5, F1.1, SY4.1 (tasks/T39/TESTING.md), retargeted by T113 (the style
-# game, specs/style-game.md; F1.1 is now "18 taps or fewer with 3 Me's", #504, the lesson's tap included): a fresh install
-# reaches a live camera in at most 18 taps: Get started (1), card 1's lesson (2, SG1.4, #503), Yes on 3 cards (3–5),
-# No on 5 (6–10), the ranking's left card while it shows (at most 3: 11–13), Continue (14), 22–25 (15), Continue (16),
-# the card's Check my fit (17), Agree (18). The lesson shows on the first game only. No bubble on
+# game, specs/style-game.md). At most 17 taps with 3 Yes answers. No tutorial tap.
+# The game advances through eight cards and up to three comparisons. No bubble on
 # Looks or About you, no agreement screen in setup, no sign-in and no paywall on the way, and the camera never opens on
-# its own. The name is typed (#506: the field opens focused, and typing isn't a tap). Taps on the game are by testID: the deal is random on a fresh
+# its own. Leave the name blank and Skip for now for the direct path (SY4.1). Taps on the game are by testID: the deal is random on a fresh
 # install, so nothing here depends on which look is on a card.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test -e PORT=8082 app/e2e/flows/T39-setup-fresh.yaml
-# (PORT defaults to 8081). No demo arguments: a demo screen opens the camera without the agreement. The development
-# launcher's server tap is not one of the 18 (it isn't in the app).
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test -e PORT=8082 app/e2e/flows/T39-setup-fresh.yaml
+# (PORT defaults to 8081). No demo arguments. The camera reads the saved agreement. The development
+# launcher's server tap is not one of the 17 (it isn't in the app).
 # Matching: Maestro matches an element's WHOLE text or label. A Kit line is one element "Kit: <text>"; the offer's title
 # and body are one VoiceOver element.
 appId: com.trykitted.kitted
-name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesson's tap included)
+name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
 ---
 - launchApp:
     clearState: true
@@ -25,17 +23,17 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
     commands:
       - tapOn: "http://.*:${PORT || '8081'}"
 - extendedWaitUntil:
-    visible: "Get started"
+    visible: "Find my style"
     timeout: 90000
 - assertNotVisible: "Take photo"
 - assertNotVisible: "Continue free"
 
 # Tap 1.
-- tapOn: "Get started"
+- tapOn: "Find my style"
 - extendedWaitUntil:
     visible: "Is this your style\\?"
     timeout: 10000
-- assertVisible: "One outfit at a time\\."
+- assertVisible: "Your picks help Kit suggest outfits\\."
 - assertNotVisible: "Me or not me\\?"
 - assertNotVisible: "What's your style\\?"
 - assertNotVisible: "Kit: .*"
@@ -47,11 +45,8 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 - assertVisible: "Step 2 of 3"
 
-# Tap 2: card 1's overlay (SG1.4).
-- assertVisible: "Swipe right if it's your style, left if it's not\\."
-- tapOn: "Swipe right if it's your style, left if it's not\\."
-- assertNotVisible: "Swipe right if it's your style, left if it's not\\."
-# Taps 3–5: Yes on three cards.
+- assertVisible: "Style 1 of 8"
+# Taps 2–4: Yes on three cards.
 - repeat:
     times: 3
     commands:
@@ -59,7 +54,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
           id: "game-me"
       - waitForAnimationToEnd:
           timeout: 3000
-# Taps 6–10: No on the other five.
+# Taps 5–9: No on the other five.
 - repeat:
     times: 5
     commands:
@@ -69,7 +64,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
           timeout: 3000
 - assertNotVisible:
     id: "game-me"
-# Taps 11–13 at most: the ranking's left card while it shows.
+# Taps 10–12 at most: the ranking's left card while it shows.
 - repeat:
     times: 3
     while:
@@ -87,14 +82,14 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
     id: "rank-pick-left"
 - assertNotVisible: "Take photo"
 - assertNotVisible: "Continue free"
-# Tap 14.
+# Tap 13.
 - tapOn: "Continue"
 - extendedWaitUntil:
     visible: "About you"
     timeout: 10000
 - assertVisible: "Step 3 of 3"
 - assertVisible: "What should Kit call you\\?"
-- assertVisible: "How old are you\\?"
+- assertVisible: "What’s your age range\\?"
 - assertNotVisible: "Kit: .*"
 - assertNotVisible: ".*Good pick.*"
 - assertNotVisible: "Not sure yet"
@@ -102,28 +97,29 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
 - assertNotVisible: "Take photo"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
-# #506: a small Skip until he types (the hint above Continue is hidden from VoiceOver, so Maestro can't see it; the
-# render tests check it).
-- assertVisible: "Skip"
-# Not a tap: the field has focus when the step opens, so the letters go straight in.
-- inputText: "Alex"
 - assertNotVisible: "Skip"
-
-# Tap 15.
+- assertVisible:
+    text: "Finish setup"
+    enabled: false
+# Tap 14.
 - tapOn: "22–25"
 - assertNotVisible: "Take photo"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 
-# Tap 16.
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
-    timeout: 15000
-- assertVisible: ".*I'm Kit, your stylist\\."
 - assertVisible:
-    text: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
-    below: ".*I'm Kit, your stylist\\."
+    text: "Finish setup"
+    enabled: false
+- assertVisible: "Add your first name, or skip for now\\."
+# Tap 15.
+- tapOn: "Skip for now"
+- extendedWaitUntil:
+    visible: "Check your first outfit.*"
+    timeout: 15000
+- assertVisible: ".*I'm Kit, your stylist\\..*"
+- assertVisible:
+    text: "Check your first outfit.*"
+    below: ".*I'm Kit, your stylist\\..*"
 - assertVisible: "Later"
 - assertNotVisible: "Before your first fit check"
 - assertNotVisible: "Continue free"
@@ -134,26 +130,26 @@ name: T39 · fresh install to a live camera (3 Yes's; 18 taps at most, the lesso
     timeout: 3000
     optional: true
 - assertNotVisible: "Take photo"
-- assertNotVisible: "Before I score a photo, here's what happens to it\\."
+- assertNotVisible: "Opening the camera sends nothing.*"
 
-# Tap 17: the card's Check my fit (the first of the two "Check my fit" buttons; the accessory's is below it).
+# Tap 16: the card's Check my fit (the first of the two "Check my fit" buttons; the accessory's is below it).
 - tapOn:
-    text: "Check my fit\\. Opens the camera\\."
-    below: "Want to check a fit now\\?.*"
+    text: "Check my fit"
+    below: "Check your first outfit.*"
     index: 0
 - extendedWaitUntil:
     visible: "Before your first fit check"
     timeout: 10000
-- assertVisible: "Before I score a photo, here's what happens to it\\."
-- assertVisible: "Agree"
+- assertVisible: "Opening the camera sends nothing.*"
+- assertVisible: "Agree and open camera"
 - assertVisible: "Not now"
 - assertNotVisible: "Kit: .*"
 - assertNotVisible: "Take photo"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 
-# Tap 18.
-- tapOn: "Agree"
+# Tap 17.
+- tapOn: "Agree and open camera"
 - extendedWaitUntil:
     visible: "Take photo"
     timeout: 10000

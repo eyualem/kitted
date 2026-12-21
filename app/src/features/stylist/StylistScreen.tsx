@@ -24,7 +24,7 @@ import { clearStylistAction, usePendingStylistAction } from '@/router/stylistAct
 import { LAUNCHED_AT, sessionClock } from '@/state/session';
 import { setToastFloor, useToast } from '@/features/toast/toast';
 import { morning } from '@/features/morning';
-import { firstCheckPending } from '@/features/onboarding/firstCheckOffer';
+import { firstCheckPending, firstHello, firstThread } from '@/features/onboarding/firstCheckOffer';
 import { liveAnswer, useAskInFlight, useLiveAnswer } from '@/features/ask/live';
 import { LiveAnswerRow, liveRowShows } from '@/features/ask/LiveAnswerRow';
 import { latestFollowUps } from '@/features/ask/pipeline';
@@ -103,9 +103,11 @@ export function StylistScreen() {
     return () => clearTimeout(timer);
   }, []);
   const focused = onTab && settled;
-  const kept = useMemo(() => withoutMorningWhileFirstCheckPending(messages, firstCheckHeld), [messages, firstCheckHeld]);
+  const { kept, fresh, replyId } = useMemo(() => firstThread(withoutMorningWhileFirstCheckPending(messages, firstCheckHeld)), [messages, firstCheckHeld]);
+  const profile = useLive(['profile'], () => fresh ? store.profile.get('me') : Promise.resolve(null), [fresh]);
+  const hello = fresh ? firstHello(profile) : undefined;
   // Kit types before it speaks: the hello after setup and the line after his first score wait out the dots (T116).
-  const beat = useTypingBeat(kept, seenUntil, focused);
+  const beat = useTypingBeat(kept, seenUntil, focused, hello);
   const shown = useMemo(() => {
     const rows = (replaced ? kept.filter((m) => m.id !== replaced) : kept).filter((m) => !beat.held.has(m.id));
     return focused || seenUntil === undefined ? rows : rows.filter((m) => !arrivals.isNew(m, seenUntil));
@@ -269,10 +271,10 @@ export function StylistScreen() {
   useFocusEffect(
     useCallback(() => {
       const timer = setTimeout(() => {
-        if (atBottom.current && !first.current) toEnd(true);
+        if (!fresh && atBottom.current && !first.current) toEnd(true);
       }, SHEET_DISMISS_MS);
       return () => clearTimeout(timer);
-    }, [toEnd]),
+    }, [toEnd, fresh]),
   );
 
   // The end of onboarding (ruling 23, #291): the first 3 moves, the paywall, the notification ask. It goes first; the
@@ -347,7 +349,7 @@ export function StylistScreen() {
       <Animated.ScrollView
         ref={list}
         style={{ backgroundColor: colors.bg }}
-        contentContainerStyle={styles.thread}
+        contentContainerStyle={[styles.thread, fresh && { justifyContent: 'flex-start', paddingTop: EDGE_FADE + space.m }]}
         // Only his own scrolling decides whether the thread follows new messages; cards that
         // finish loading (content growing) keep it pinned to the newest message.
         onScrollBeginDrag={() => {
@@ -366,12 +368,12 @@ export function StylistScreen() {
           updatePill();
           // Not while his finger is on it (U17: each new sentence used to pull him back down mid-drag), and with
           // VoiceOver on only his own sends move the thread (a three-finger scroll never reads as "scrolled up").
-          if (atBottom.current && !dragging.current && !(screenReader.current && !first.current)) toEnd(!first.current);
+          if (!fresh && atBottom.current && !dragging.current && !(screenReader.current && !first.current)) toEnd(!first.current);
         }}
         onLayout={(e) => {
           viewH.current = e.nativeEvent.layout.height;
           updatePill();
-          toEnd(false);
+          if (!fresh) toEnd(false);
           first.current = false;
         }}
         keyboardDismissMode="interactive"
@@ -390,7 +392,7 @@ export function StylistScreen() {
               style={i > 0 ? { marginTop: item.gap } : undefined}
               onLayout={item.type === 'msg' ? (e) => rowY.current.set(item.message.id, e.nativeEvent.layout.y) : undefined}
             >
-              <ThreadRow item={item} followUps={item.type === 'msg' && followUps?.messageId === item.message.id && (!live || live.phase === 'done') ? followUps.taps : undefined}
+              <ThreadRow item={item} hello={hello} offerReply={item.type === 'msg' && item.message.id === replyId} pending={firstCheckHeld} followUps={item.type === 'msg' && followUps?.messageId === item.message.id && (!live || live.phase === 'done') ? followUps.taps : undefined}
                 enter={item.type === 'msg' && arrivals.cardEnters(item.message.id)}
               />
             </Animated.View>
@@ -418,7 +420,7 @@ export function StylistScreen() {
       <View pointerEvents="none" style={[styles.edgeFade, { experimental_backgroundImage: edgeFade(colors.bg) }]} />
       <OfflineBanner top={space.xs} />
       {/* Steps aside while a toast shows (5–8 s), so the two never stack (#353). */}
-      {pill && !toast ? <PillDock base={pillBase} lift={lift} onPress={toLatest} /> : null}
+      {!fresh && pill && !toast ? <PillDock base={pillBase} lift={lift} onPress={toLatest} /> : null}
       {docked ? (
         <Animated.View
           style={[styles.dock, dockStyle]}

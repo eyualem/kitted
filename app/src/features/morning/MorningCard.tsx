@@ -325,7 +325,7 @@ function whenLabel(row: DailyIdeaRow): string {
   return row.slot === 'evening' ? t('idea.tonight') : t('idea.today');
 }
 
-/** After a fit check in this window: photo · "You went with your own" (or "Today's fit" when the card suggested nothing,
+/** After a fit check in this window: photo · "You wore your own outfit" (or "Today's fit" when the card suggested nothing,
  *  F6.2) · the score (#59). The tag names the check's occasion when the card suggested nothing (the founder, Nov 9). */
 function CheckedRow({ m, readOnly }: { m: Model; readOnly: boolean }) {
   const { latest, first, messageId } = m.check!;

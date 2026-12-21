@@ -33,18 +33,17 @@ Research (Nov 9): Apple doesn't require a US 18+ app to collect age itself. Decl
 - **The mini score card stays** (tag `Fit check` · `Everyday`). It shows the outfit's score and word, then plays the fix once:
   1. on open, the outfit and its **before** score and word;
   2. after a beat, one piece swaps for the piece the outfit's top fix names, and the score counts up to the **after** score and its word, with the fix's own short words as the card's detail line;
-  3. then it holds still. The whole thing takes about 2 seconds.
+  3. the starting score and an arrow remain beside the final score, then it holds still. The whole thing takes about 2 seconds.
 - Both scores, both words and the fix come from the scoring code run on the outfit's reading (the same reading the drawing is made from). Nothing is typed in by hand. Same reading, same score.
 - With Reduce Motion on, or at the largest text sizes, it shows the after state with no animation.
-- The headline, body, `Get started`, `See an example check` and `I already have an account` stay as they are. The status bar follows the theme; Welcome no longer forces it dark.
+- The headline stays. The body reads `Send an outfit photo. Get a score out of 10 and one change to try.` The primary button reads `Find my style` and opens Looks. The example and account links stay. The status bar follows the theme; Welcome no longer forces it dark.
 - VoiceOver: the drawing is hidden. The card reads `Example fit check. Everyday. {before} out of 10, {beforeWord}. One fix: {fix}. {after} out of 10, {afterWord}.`
 
 ## OS2. The Example check
-- It shows Welcome's drawn outfit in place of the photo bubble, with the full result card for its **before** state, drawn the way `specs/explain-rating.md` draws every card: score, word, one fix with the rest a tap away, no gains and no Why. It stays read-only, as today, and has no Explain rating (there's no chat in setup).
-- Changed words:
-  - the intro: `Here's an example check. This is what you'll get.`
-  - the caption: `A drawn example, scored by the same code as your photos. Nothing was sent.`
-- Everything else stays (its buttons, the sheet from "See an example", nothing sent, nothing saved).
+- From Welcome, Kit says `Here’s the same outfit before the shoe swap.` The sheet and consent route keep their existing intro and exit.
+- Show the drawn outfit, its original engine score and word, a strength, then one change. For the current outfit, the short jacket works with the wider trousers and the worn sneakers are the change to try.
+- Keep the example read-only. No projected scores, math, extra tips or live chat. A separate `Why the shoes?` button expands a local explanation in place and announces its expanded state. The caption reads `Drawn example. Nothing sent or saved.`
+- From Welcome, `Find my style` starts Looks. Preserve the existing `Check my own fit` path from consent and the example sheet.
 
 ## OS3. One style for all of setup
 - Setup is plain screens: a large title question, its choices, one button at the bottom. No echo bubbles and no Kit bubbles anywhere in setup. Kit's first words are in the Stylist chat after setup (SY2's hello).
@@ -59,14 +58,14 @@ Research (Nov 9): Apple doesn't require a US 18+ app to collect age itself. Decl
 **Top to bottom**
 1. The progress bar and Back.
 2. The large title `About you`.
-3. `What should Kit call you?`, then a text field with the placeholder `First name` (SY4's rules: trimmed, up to 30 characters, blank means no name). When the step opens with the field empty, the field has focus and the keyboard is up (not on Restore, which has no name field).
-4. `How old are you?`, then five choices of equal size and weight, in this order: `Under 18` · `18–21` · `22–25` · `26–30` · `31 or older`. Nothing is picked when the step opens. One tap picks; tapping another moves the pick.
-5. The footnote: `Stays on your phone. It never changes your score.`
-6. At the bottom: `Continue`, on only with a name and an age. While it's off, one hint sits above it: `Add your first name to go on.` while the name is blank, else `Pick your age to go on.` While the name is blank, a small text button `Skip` sits under Continue: with an age picked it does what Continue does, without a name; with no age it's off. (#506: the name stays optional, as Apple requires, but skipping it takes a deliberate tap.)
+3. Ask “What’s your age range?” and explain “Kitted is for ages 18 and up. Your age range stays on this phone and never affects your score.”
+4. Show five equal rows in order — Under 18, 18–21, 22–25, 26–30 and 31 or older. Start without a selection unless a saved draft has one. Tapping a different row moves the checkmark.
+5. Below the choices, show “What should Kit call you? (optional)” and a First name field. Open the keyboard only on request. Keep the field and the action visible while typing. Restore omits this field.
+6. Show one action, “Finish setup”, disabled until an age is picked. While disabled, show “Choose your age range to finish setup.” Restore uses “Continue” and “Choose your age range to continue.” For Under 18, both flows use “Review age”.
 
-**What Continue does**
+**After an age selection**
 - **An age of 18 or over:** setup is done (the profile is saved with his looks, name and age band; no agreement yet), and he lands in Stylist (OS5). Once SY6 is built, Apple's age sheet comes first, as SY6 says.
-- **Under 18:** a confirm, title `Under 18?`, body `Kitted is for ages 18 and up.`, buttons `Change` and `That's right`. `Change` closes it with nothing changed. `That's right` shows today's stop screen: no camera, kept through a reinstall, as today.
+- **Under 18** opens a confirmation after Review age. Ask “Are you under 18?” and explain “Confirming will block access to Kitted on this device. You can’t undo this in the app.” Change age range returns to the same form. Confirm I’m under 18 applies the existing persistent block, with no camera access.
 - Closing the app on About you reopens it with his name and pick kept, as today.
 
 **Style profile**
@@ -75,20 +74,20 @@ Research (Nov 9): Apple doesn't require a US 18+ app to collect age itself. Decl
 - A `Name` row changes or clears his name (SY4).
 
 ## OS5. Setup ends in Stylist
-1. About you's Continue lands him on Stylist. The camera stays shut.
-2. Kit's hello posts, as SY2 says. Until SY2 is built, it's today's AI note.
-3. Under it, Kit's offer card:
-   - title `Want to check a fit now?`
-   - body `Stand back so your shoes are in the shot. Not dressed for it? Later works.`
-   - buttons `Check my fit` and `Later`
-4. `Check my fit` opens the camera. If he hasn't agreed yet, the agreement shows on top first (SY5):
-   - `Agree` makes the camera live;
-   - `Not now` takes him back to Stylist, where today's "Turn on fit checks" card posts once, and the offer card's buttons go.
-5. `Later`: the buttons go, and Kit posts one line: `No rush. Tap the camera button whenever you're ready.` The time is kept as the Later mark, for the reminder in the notifications spec.
-6. Once he has any scored check (from the card or the chat's camera button), the offer card's buttons are gone for good. The card's words stay as history, like the "Turn on fit checks" card.
+1. Finish setup opens Stylist with the camera closed. The first exchange starts near the top, including at accessibility sizes. Regular conversation follows the newest row.
+2. Show SY2's local greeting, then the offer. The header retains the current plan's allowance.
+3. Group the explanation for VoiceOver. Give each action its own focus stop.
+   - `Check your first outfit`
+   - `Send a photo for a score out of 10 and one change to try.`
+   - Before agreement only, `Review how your photo is used before the camera opens.`
+   - `Only a scored check counts.`
+   - `Check my fit` and `Later`
+4. Both camera actions go through SY5. On Not now or Close, replace the offer and any Later reply with one acknowledgement. `Fit checks are off. No photo was sent. Tap the camera to review your options anytime.`
+5. Later replaces the invitation with `No rush. Tap the camera beside Ask Kit whenever you're ready.` Preserve the timestamp for notifications. Either reply offers `See an example check` while awaiting agreement and the first score. The example can open the same agreement.
+6. After a score, no offer buttons remain. Past chats keep read-only history. Agreement retires the off message and example action.
 7. An install that finished setup before this change gets no offer card.
 
-**Taps to the camera:** Get started · a look · Continue · an age · Continue · Check my fit · Agree = 7 (F1.1). From Nov 18 (`specs/style-game.md`): Get started · the card-1 lesson · 8 cards · up to 3 this-or-thats · Continue · an age · Continue · Check my fit · Agree = 18 or fewer with 3 Me's.
+**Taps to the camera:** Get started · a look · Continue · an age · Continue · Check my fit · Agree and open camera = 7 (F1.1). From Nov 18 (`specs/style-game.md`): Find my style · the card-1 lesson · 8 cards · up to 3 this-or-thats · Continue · an age · Continue · Check my fit · Agree = 18 or fewer with 3 Me's.
 
 ## Rules
 - The age band is kept on his profile with the day he picked it, on this phone only. It's never sent to the server or backed up, the same as the birth year today.
@@ -106,11 +105,11 @@ Research (Nov 9): Apple doesn't require a US 18+ app to collect age itself. Decl
 **OS1. Welcome**
 - OS1.1 Welcome shows no photo. The bundled build has no person's photo reachable from Welcome or the Example check.
 - OS1.2 The before score, after score, both words and the fix line equal the scoring code's output for the outfit's reading, checked by a test (not typed in).
-- OS1.3 The swap plays once on open, then holds still; with Reduce Motion on, only the after state shows.
-- OS1.4 The headline, body and buttons are unchanged; VoiceOver reads the card's label as in OS1; light, dark and the largest text size show nothing clipped.
+- OS1.3 The swap plays once on open, then holds still; with Reduce Motion on, the final comparison shows immediately.
+- OS1.4 The headline, body and buttons match OS1; VoiceOver reads the card's label as in OS1; light, dark and the largest text size show nothing clipped.
 
 **OS2. The Example check**
-- OS2.1 The Example check shows the drawn outfit and its before result card, with the new intro and caption word for word; `Why {score}?` opens the math.
+- OS2.1 Show the drawn outfit and original rating with the OS2 copy. The fix and shoe disclosure are visible without scrolling at default text size on iPhone 17 Pro. Expanding and collapsing the explanation preserves the score and navigation.
 - OS2.2 Opening it sends nothing and saves nothing (from Welcome and from "See an example").
 
 **OS3. One style**
@@ -119,18 +118,18 @@ Research (Nov 9): Apple doesn't require a US 18+ app to collect age itself. Decl
 - OS3.3 Looks shows the new title and line word for word; its tiles and buttons behave as before.
 
 **OS4. About you**
-- OS4.1 The step shows the title, the name field (focused, the keyboard up) and the five age choices in the stated order and words, none picked; Continue is off with the hint for what's missing (the name first, then the age) until both are given.
-- OS4.2 A blank name with an age picked leaves Continue off and `Skip` on; `Skip` goes on with no name saved; `Skip` is off with no age and gone once a name is typed; a name is saved trimmed, at most 30 characters (SY4.2).
+- OS4.1 Show the title, age question, eligibility and privacy explanation, five age choices and optional name. Start with the keyboard closed. Only an age selection enables the action.
+- OS4.2 Finish setup works for any adult age range with the name omitted, cleared or entered. Trim names to 30 characters. Blank or whitespace means no name. No Skip button.
 - OS4.3 An 18+ band saves `ageBand` and `ageBandAt` and lands in Stylist; no birth year is saved.
-- OS4.4 `Under 18` asks once; `Change` changes nothing; `That's right` shows the stop screen with no camera, and it stays after a relaunch and a reinstall (as today).
-- OS4.5 No screen before an age is picked says "18" except the `Under 18` and `18–21` choices.
+- OS4.4 Review age asks once. Change age range keeps the draft editable. Confirm I’m under 18 shows the stop screen with no camera, including after relaunch or reinstall.
+- OS4.5 Introduce the 18+ requirement alongside the age question. Keep Welcome, the example check and the style game free of age prompts.
 - OS4.6 Style profile shows `Age` with the band (a band from the birth year for an older profile) and the new footnote.
 - OS4.7 No request to the server carries the age band or the name (a test over every request builder).
 
 **OS5. Setup ends in Stylist**
 - OS5.1 After About you, Stylist shows Kit's hello, then the offer card word for word, and the camera does not open.
-- OS5.2 `Check my fit` opens the camera, with the agreement on top when he hasn't agreed; `Agree` makes it live; `Not now` returns to Stylist with "Turn on fit checks" posted once and the offer's buttons gone.
-- OS5.3 `Later` removes the buttons, posts Kit's line word for word and saves `firstCheckOffer.laterAt`.
+- OS5.2 `Check my fit` opens the camera, with the agreement on top when he hasn't agreed; `Agree and open camera` opens the preview without capturing or sending (SY5); `Not now` returns to Stylist with one acknowledgement and a photo-free example.
+- OS5.3 `Later` replaces the entire invitation, posts Kit's line word for word and saves `firstCheckOffer.laterAt`.
 - OS5.4 After any scored check, the offer card shows no buttons, also after a relaunch.
 - OS5.5 A fresh install reaches a live camera in 7 taps by the path above (F1.1), checked by a tap-through flow.
 - OS5.6 An install that finished setup before this change shows no offer card.

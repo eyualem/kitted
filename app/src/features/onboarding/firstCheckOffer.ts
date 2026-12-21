@@ -1,9 +1,8 @@
-// Kit's first-check offer (T39, specs/onboarding-screens.md OS5): the card setup's end posts under Kit's first message
-// ("Want to check a fit now?" with Check my fit and Later), the rule for its buttons, Later, and the "Turn on fit
-// checks" message after Not now on the camera's agreement. All local: nothing here sends anything.
+// OS5. Keep the stored offer and replies for history and reminders. Personalize only the live view.
+import { normStyleKey, type ChatMessage, type ProfileRow } from '@/data/types';
+import { styleLabel } from '@/features/morning/copy';
 import { textMessage } from '@/data/seedLoader';
 import type { KittedStore } from '@/data/store';
-import type { ChatMessage } from '@/data/types';
 import { t } from '@/i18n/en';
 
 /** kv: when he tapped Later (String(epoch ms)). Read by the notifications spec (NT1.8); "Delete all my data" clears it
@@ -68,15 +67,38 @@ export async function tapLater(store: KittedStore, nowMs: number, ids: (p: strin
   if ((await store.getKv(OFFER_LATER_KEY)) !== null) return;
   // The key is written out (not OFFER_LATER_KEY) so the sync test's scan of setKv calls can classify it.
   await store.setKv('firstCheckOffer.laterAt', String(nowMs));
-  await store.chat.put(await kitLine(store, nowMs, ids, t('offer.laterLine')));
+  const line = await kitLine(store, nowMs, ids, t('offer.laterLine'));
+  await store.chat.put({ ...line, payload: { offerReply: 'later' } });
 }
 
-/** Not now (or the X) on the camera's agreement: for a new setup (an offer card exists) that has no "Turn on fit
- *  checks" message yet, posts today's one exactly as completeOnboarding({ consent: false }) does. Otherwise nothing.
- *  Saves no consent, sends nothing. */
+// Keep the existing card type so declined state still survives relaunch and sync.
 export async function declineAgreement(store: KittedStore, nowMs: number, ids: (p: string) => string): Promise<void> {
   const chat = await store.chat.all();
   if (!chat.some((m) => m.cardType === 'firstCheckOffer')) return;
   if (chat.some((m) => m.cardType === 'turnOnChecks')) return;
-  await store.chat.put({ ...(await kitLine(store, nowMs, ids, t('noConsent.greeting'))), kind: 'card', cardType: 'turnOnChecks' });
+  await store.chat.put({ ...(await kitLine(store, nowMs, ids, t('offer.off'))), payload: { offerReply: 'off' }, kind: 'card', cardType: 'turnOnChecks' });
+}
+
+export function firstHello(profile?: Pick<ProfileRow, 'styles' | 'name'> | null): string {
+  const name = profile?.name?.trim();
+  const hello = name ? t('offer.named', { name }) : t('offer.hello');
+  const [a, b, c] = Array.from(new Set(profile?.styles.map(([look]) => normStyleKey(look)).filter(k => k != null))).map(styleLabel);
+  if (!a) return hello + ' ' + t('offer.noPicks');
+  const looks = !b ? a : c ? t('offer.three', { a, b, c }) : t('offer.two', { a, b });
+  return hello + ' ' + t(b ? 'offer.picks' : 'offer.onePick', { looks });
+}
+
+// Older Later rows had no payload. Recognize only Kit's original wording.
+function isLater(m: ChatMessage): boolean {
+  return m.role === 'stylist' && (m.payload.offerReply === 'later' || m.text === "No rush. Tap the camera button whenever you're ready.");
+}
+
+export function firstThread(rows: readonly ChatMessage[]) {
+  const offer = rows.find(m => m.cardType === 'firstCheckOffer');
+  const off = rows.find(m => m.cardType === 'turnOnChecks' && (m.payload.offerReply === 'off' || (offer && m.createdAt > offer.createdAt)));
+  const later = rows.find(isLater);
+  const fresh = !!offer && rows.every(m => m.payload.aiNote || m === offer || m === later || m === off);
+  // Filter before building day stamps, grouping bubbles and calculating scroll positions.
+  const kept = off || later ? rows.filter(m => m !== offer && !(off && isLater(m))) : rows;
+  return { fresh, kept, replyId: (off ?? later)?.id };
 }

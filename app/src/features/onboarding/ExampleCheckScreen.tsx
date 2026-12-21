@@ -1,21 +1,18 @@
-// O1e · Example check (02 §3.1, 10-onboarding.md §2; T38): "Here's an example check." Welcome's drawn outfit (the
-// bundled s14 reading, drawn by Closet's code, no photo of anyone) in his photo bubble's place, then the result card the
-// engine gives that reading (exampleCheck.ts), with "Why 7.5?" opening the math in place. Read-only: no Not quite
-// right?, Re-check or Share. Nothing is sent, no consent is needed and nothing is saved. From Welcome the dock says Get
-// started; from Consent, "Check my own fit" goes back to the agreement.
+// Local, read-only preview. The disclosure is separate from the spoken score and never opens a chat.
+import { SheetScaffold } from '@/features/sheet/SheetScaffold';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  FixRow, IconButton, KButton, KCard, KCardSection, KText, RowDivider, ScoreBlock, Seam, StylistMessage, TagLine, TextLink, TextLinkRow, TipLine,
-  displayScore, space, spokenScore, useTheme,
+  KButton, KCard, KCardSection, KText, ScoreBlock, Seam, StylistMessage, TagLine,
+  space, spokenScore, useTheme,
 } from '@/design-system';
 import { scoreWordLabel } from '@/design-system/score';
-import { PartsBreakdown } from '@/features/why/PartsBreakdown';
 import { t } from '@/i18n/en';
 import { store } from '@/data/db';
 import { DrawnOutfitBubble } from './DrawnOutfit';
+import { welcomeExample } from './welcomeExample';
 import { exampleCheck } from './exampleCheck';
 import { drawnOutfitA11y, drawnPieces } from './outfitDrawing';
 import { OnboardingNav } from './OnboardingNav';
@@ -30,6 +27,14 @@ export function ExampleCheckScreen({ mode = 'screen' }: { mode?: 'screen' | 'she
   const fromConsent = from === 'consent' || sheet;
   const [why, setWhy] = useState(false);
   const ex = exampleCheck();
+  // Only use the approved narration for the matching example. Other readings keep their own fix.
+  const garments = ex?.reading.garments ?? [];
+  const shoeSwap = welcomeExample()?.swapSlot === 'shoes' &&
+    garments.some(g => g.subcategory === 'chunky_sneaker' && g.condition === 'pilled_or_worn') &&
+    garments.some(g => g.subcategory === 'denim_jacket' && g.length === 'mid_fly') &&
+    garments.some(g => g.subcategory === 'drawstring_trousers' && g.leg_shape === 'relaxed');
+  const summary = shoeSwap ? t('onb.example.summary') : '';
+  const fix = shoeSwap ? t('onb.example.swap') : ex?.fixes[0]?.copy;
   const pieces = ex ? drawnPieces(ex.reading) : [];
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/onboarding/welcome'));
@@ -44,87 +49,101 @@ export function ExampleCheckScreen({ mode = 'screen' }: { mode?: 'screen' | 'she
     router.push('/onboarding/looks');
   };
 
-  return (
-    <View testID="example-root" style={[styles.root, { backgroundColor: colors.bg, paddingTop: sheet ? space.s : insets.top }]}>
-      {sheet ? (
-        <View style={styles.closeRow}>
-          <IconButton icon="close" label={t('common.close')} onPress={() => router.back()} />
+  const content = (
+    <>
+      <StylistMessage showHeader>{shoeSwap && !fromConsent ? t('onb.example.before') : t('onb.example.intro')}</StylistMessage>
+      {ex && pieces.length > 0 ? (
+        <View style={{ alignSelf: 'flex-end' }}>
+          <DrawnOutfitBubble
+            testID="example-bubble"
+            pieces={pieces}
+            occasion={t('onb.welcome.cardOccasion')}
+            time={t('onb.example.time')}
+            label={drawnOutfitA11y(pieces, t('onb.welcome.cardOccasion'))}
+          />
         </View>
-      ) : (
-        <OnboardingNav onBack={back} />
-      )}
-      <ScrollView contentContainerStyle={styles.thread}>
-        <StylistMessage showHeader>{t('onb.example.intro')}</StylistMessage>
-        {ex && pieces.length > 0 ? (
-          <View style={{ alignSelf: 'flex-end' }}>
-            <DrawnOutfitBubble
-              testID="example-bubble"
-              pieces={pieces}
-              occasion={t('onb.welcome.cardOccasion')}
-              time={t('onb.example.time')}
-              label={drawnOutfitA11y(pieces, t('onb.welcome.cardOccasion'))}
-            />
-          </View>
-        ) : null}
-        {ex ? (
-          // KCard takes no testID: the wrapper carries it and the card's one VoiceOver label (as KCard would).
-          <View
-            testID="example-card"
-            accessible
-            accessibilityLabel={t('onb.example.a11y', {
-              occasion: t('onb.welcome.cardOccasion'), score: spokenScore(ex.score), word: scoreWordLabel(ex.score), summary: ex.summary ?? '',
-            })}
-          >
-            <KCard>
-              <KCardSection>
-                <TagLine left={t('onb.example.tag')} right={t('onb.welcome.cardOccasion')} />
-                <ScoreBlock score={ex.score} verdict={ex.summary ?? undefined} onPress={() => setWhy((w) => !w)} />
+      ) : null}
+      {ex ? (
+        <View testID="example-card">
+          <KCard>
+            <View
+              testID="example-score"
+              accessible
+              accessibilityLabel={t('onb.example.a11y', {
+                occasion: t('onb.welcome.cardOccasion'), score: spokenScore(ex.score), word: scoreWordLabel(ex.score), summary,
+              }).trim()}
+            >
+              <KCardSection gap={space.xs} paddingVertical={space.m}>
+                <TagLine left={t('onb.example.tag')} />
+                <ScoreBlock score={ex.score} verdict={summary || undefined} showOutOf={false} numeralSize={62} />
               </KCardSection>
-              {ex.fixes.length > 0 || ex.nextLevel ? (
-                <>
-                  <Seam />
-                  <KCardSection paddingVertical={4} gap={0}>
-                    {ex.fixes.map((f, i) => (
-                      <View key={f.target + i}>
-                        {i > 0 ? <RowDivider /> : null}
-                        <FixRow number={i + 1} title={f.copy} detail={f.tag} gain={t('card.gainTo', { score: displayScore(f.to) })} />
-                      </View>
-                    ))}
-                    {ex.nextLevel ? <TipLine lead={t('card.nextLevel')} text={ex.nextLevel} first={ex.fixes.length === 0} /> : null}
-                  </KCardSection>
-                </>
-              ) : null}
-              <Seam />
-              <KCardSection gap={6}>
-                <TextLinkRow>
-                  <TextLink title={why ? t('onb.example.whyHide') : t('card.why', { score: displayScore(ex.score) })} onPress={() => setWhy((w) => !w)} compact />
-                </TextLinkRow>
-              </KCardSection>
-            </KCard>
-          </View>
-        ) : null}
-        {/* The math sits under the card at the thread's width, as in the Why sheet (inside the card its amounts clipped). */}
-        {why && ex?.why ? (
-          <View testID="example-math">
-            <PartsBreakdown parts={ex.why} score={ex.score} />
-          </View>
-        ) : null}
-        <View testID="example-note" style={{ paddingHorizontal: 4 }}>
-          <KText variant="footnote" color="ink3">
-            {t('onb.example.note')}
-          </KText>
+            </View>
+            {fix ? (
+              <>
+                <Seam />
+                <KCardSection gap={space.xs} paddingVertical={space.m}>
+                  <KText variant="body" weight="600">{t('onb.example.action')}</KText>
+                  <KText variant="body">{fix}</KText>
+                </KCardSection>
+              </>
+            ) : null}
+            {shoeSwap ? (
+              <>
+                <Seam />
+                <KCardSection gap={0} paddingVertical={0}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('onb.example.whyShoes')}
+                    accessibilityState={{ expanded: why }}
+                    onPress={() => setWhy(open => !open)}
+                    style={({ pressed }) => [styles.disclosure, pressed && { opacity: 0.6 }]}
+                  >
+                    <KText variant="subheadline" weight="600" style={{ flexShrink: 1 }}>{t('onb.example.whyShoes')}</KText>
+                    <KText variant="title3">{why ? '−' : '+'}</KText>
+                  </Pressable>
+                  {why ? (
+                    <KText variant="subheadline" color="ink2" style={{ paddingBottom: space.m }}>
+                      {t('onb.example.reason')}
+                    </KText>
+                  ) : null}
+                </KCardSection>
+              </>
+            ) : null}
+          </KCard>
         </View>
-      </ScrollView>
-      <View testID="example-dock" style={[styles.dock, { paddingBottom: Math.max(insets.bottom, space.l), borderTopColor: colors.line }]}>
-        <KButton title={fromConsent ? t('onb.example.ctaOwn') : t('onb.welcome.start')} onPress={go} />
+      ) : null}
+      <View testID="example-note" style={{ paddingHorizontal: 4 }}>
+        <KText variant="footnote" color="ink3">
+          {t('onb.example.note')}
+        </KText>
       </View>
+    </>
+  );
+  const actions = (
+    <View testID="example-dock" style={[styles.dock, { paddingBottom: Math.max(insets.bottom, space.l), borderTopColor: colors.line }]}>
+      <KButton title={fromConsent ? t('onb.example.ctaOwn') : t('onb.welcome.start')} onPress={go} />
+    </View>
+  );
+  if (sheet) {
+    return (
+      <SheetScaffold title={t('onb.example.tag')}>
+        {content}
+        {actions}
+      </SheetScaffold>
+    );
+  }
+  return (
+    <View testID="example-root" style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+      <OnboardingNav onBack={back} />
+      <ScrollView contentContainerStyle={styles.thread}>{content}</ScrollView>
+      {actions}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  disclosure: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s },
   thread: { paddingHorizontal: space.gutter, paddingTop: space.xs, paddingBottom: space.xl, gap: space.m },
   dock: { paddingHorizontal: space.gutter, paddingTop: space.s, borderTopWidth: StyleSheet.hairlineWidth },
-  closeRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.gutter },
 });

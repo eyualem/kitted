@@ -78,13 +78,15 @@ export interface DrawnOutfitBubbleProps {
   testID?: string;
 }
 
-/** PhotoBubble's frame (135 wide, 4 padding, `me` fill, radii 21 with the 6 tail bottom right) around a 127 × 172
+/** A compact version of PhotoBubble's frame around a proportional
  *  drawn tile, with PhotoBubble's caption row; at accessibility sizes the caption moves under the bubble, as
  *  PhotoBubble does. One VoiceOver image; not tappable. */
 export function DrawnOutfitBubble({ pieces, occasion, time, label, testID }: DrawnOutfitBubbleProps) {
   const { colors, isAccessibilitySize } = useTheme();
   const below = isAccessibilitySize;
-  const innerW = size.photoBubbleWidth - 8;
+  const width = below ? size.photoBubbleWidth : 104;
+  const innerW = width - 8;
+  const innerH = Math.round(size.photoBubbleHeight * innerW / (size.photoBubbleWidth - 8));
   const bubble = (
     <View
       testID={testID}
@@ -93,7 +95,7 @@ export function DrawnOutfitBubble({ pieces, occasion, time, label, testID }: Dra
       accessibilityLabel={label}
       style={{
         alignSelf: 'flex-end',
-        width: size.photoBubbleWidth,
+        width,
         padding: 4,
         backgroundColor: colors.me,
         borderTopLeftRadius: radius.photoBubble,
@@ -103,7 +105,7 @@ export function DrawnOutfitBubble({ pieces, occasion, time, label, testID }: Dra
         borderCurve: 'continuous',
       }}
     >
-      <DrawnOutfit pieces={pieces} layout={{ kind: 'tile', width: innerW, height: size.photoBubbleHeight }} />
+      <DrawnOutfit pieces={pieces} layout={{ kind: 'tile', width: innerW, height: innerH }} />
       {below ? null : (
         <View
           style={{

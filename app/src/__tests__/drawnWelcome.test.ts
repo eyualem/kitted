@@ -223,8 +223,8 @@ describe('OS1.3 · the swap plays once, then holds still', () => {
 describe('OS1.4 · words, VoiceOver, layout', () => {
   it("OS1.4 · Welcome's words are unchanged", () => {
     expect(t('onb.welcome.title')).toBe('Look put together.\nWithout trying\ntoo hard.');
-    expect(t('onb.welcome.body')).toBe('Send a fit. Get a score out of 10 and the two or three moves that raise it.');
-    expect(t('onb.welcome.start')).toBe('Get started');
+    expect(t('onb.welcome.body')).toBe('Send an outfit photo. Get a score out of 10 and one change to try.');
+    expect(t('onb.welcome.start')).toBe('Find my style');
     expect(t('onb.welcome.example')).toBe('See an example check');
     expect(t('onb.welcome.haveAccount')).toBe('I already have an account');
     expect(t('onb.welcome.cardTag')).toBe('Fit check');
@@ -327,14 +327,14 @@ describe('OS1.4 · words, VoiceOver, layout', () => {
 describe('OS2.1 · the Example check', () => {
   it('OS2.1 · the new intro, caption and bubble words', () => {
     expect(t('onb.example.intro')).toBe("Here's an example check. This is what you'll get.");
-    expect(t('onb.example.note')).toBe('A drawn example, scored by the same code as your photos. Nothing was sent.');
+    expect(t('onb.example.note')).toBe('Drawn example. Nothing sent or saved.');
     expect(strings['onb.example.a11yOutfit']).toBe('Drawn example outfit, {occasion}: {pieces}.');
     expect(drawnOutfitA11y(drawnPieces(demoReadingById('s14')!), 'Everyday')).toBe(
       'Drawn example outfit, Everyday: Charcoal denim jacket, White sweater, Grey drawstring trousers, Grey chunky sneakers.',
     );
-    expect(t('onb.example.tag')).toBe('Example · Full');
+    expect(t('onb.example.tag')).toBe('Example fit check');
     expect(t('onb.example.time')).toBe('Example');
-    expect(t('onb.example.whyHide')).toBe('Hide the math');
+    expect(t('onb.example.whyShoes')).toBe('Why the shoes?');
     expect(t('onb.example.ctaOwn')).toBe('Check my own fit');
     expect(t('card.why', { score: '7.5' })).toBe('Why 7.5?');
     expect(t('card.nextLevel')).toBe('Next level');

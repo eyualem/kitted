@@ -66,7 +66,7 @@ export async function saveDemoScan(store: Pick<KittedStore, 'getKv' | 'setKv'>, 
 }
 
 // ------------------------------------------------------------------ made visible (#280)
-/** Closet's row while scans wait, "Waiting to be read · 2 photos"; null when none wait. */
+/** Closet's row while scans wait, "Saved on this phone · 2 photos"; null when none wait. */
 export function waitingRow(list: readonly ScanEntry[]): { title: string; href: string } | null {
   const n = new Set(list.map((e) => e.sha256)).size;
   if (n === 0) return null;
@@ -82,12 +82,12 @@ export interface InboxSheetRow {
   date: string;
 }
 
-/** What the inbox sheet shows: its title, the existing "coming soon" line, and one row per scan, newest first. */
+/** What the inbox sheet shows: its title, the line saying they wait on this phone and how to delete, and one row per scan, newest first. */
 export function inboxSheet(list: readonly ScanEntry[], nowMs: number, zone: ZoneOffset): { title: string; line: string; rows: InboxSheetRow[] } {
   const rows = [...list].sort((a, b) => b.savedAt - a.savedAt || (a.sha256 < b.sha256 ? -1 : 1)).map((e) => ({
     sha256: e.sha256, thumb: e.thumbPath ?? e.keptPath ?? null, demo: e.demo === true, date: stampText(e.savedAt, nowMs, zone),
   }));
-  return { title: t('scan.inbox.title'), line: rows.length === 1 ? t('scan.saved.body') : t('scan.saved.bodyMany'), rows };
+  return { title: t('scan.inbox.title'), line: rows.length === 1 ? t('scan.inbox.line') : t('scan.inbox.lineMany'), rows };
 }
 
 /**

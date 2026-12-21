@@ -1,7 +1,7 @@
 # T39 · OS4.4, F1.2 (tasks/T39/TESTING.md): Under 18 on About you asks once; Change changes nothing; That's right shows
 # the age stop with no way to the camera, and it stays after a relaunch. The flow ends by clearing the app and the
 # Keychain, so the Simulator is never left on the stop screen.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T39-under-18.yaml (Metro running; another worktree's Metro: -e PORT=8082)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T39-under-18.yaml (Metro running; another worktree's Metro: -e PORT=8082)
 appId: com.trykitted.kitted
 name: T39 · Under 18 stops the app
 ---
@@ -16,13 +16,13 @@ name: T39 · Under 18 stops the app
     commands:
       - tapOn: "http://.*:${PORT || '8081'}"
 - extendedWaitUntil:
-    visible: "Get started"
+    visible: "Find my style"
     timeout: 90000
-- tapOn: "Get started"
+- tapOn: "Find my style"
 - extendedWaitUntil:
     visible: "Is this your style\\?"
     timeout: 10000
-# T113: Looks is the style game. The overlay's tap (SG1.4), Yes on card 1, No on the rest, Continue (11 taps).
+# T113: Looks is the style game. Yes on card 1, No on the rest, Continue (10 taps).
 - runFlow: ../common/play-style-game.yaml
 - extendedWaitUntil:
     visible: "About you"
@@ -30,29 +30,28 @@ name: T39 · Under 18 stops the app
 - assertVisible: "Under 18"
 - assertNotVisible: "Born in .*"
 - tapOn: "Under 18"
-# #506: no name typed, so Skip is the way on; it asks the same as Continue.
-- tapOn: "Skip"
+- tapOn: "Review age"
 - extendedWaitUntil:
-    visible: "Under 18\\?"
+    visible: "Are you under 18\\?"
     timeout: 5000
-- assertVisible: "Kitted is for ages 18 and up\\."
-- tapOn: "Change"
+- assertVisible: "Confirming will block access to Kitted on this device\\. You can’t undo this in the app\\."
+- tapOn: "Change age range"
 - extendedWaitUntil:
     visible: "About you"
     timeout: 5000
 - assertNotVisible: "Thanks for checking it out\\. You can delete the app from your Home Screen\\."
-- tapOn: "Skip"
+- tapOn: "Review age"
 - extendedWaitUntil:
-    visible: "Under 18\\?"
+    visible: "Are you under 18\\?"
     timeout: 5000
-- tapOn: "That's right"
+- tapOn: "Confirm I’m under 18"
 - extendedWaitUntil:
     visible: "Thanks for checking it out\\. You can delete the app from your Home Screen\\."
     timeout: 10000
 - assertVisible: "Kitted is for ages 18 and up\\."
 - assertNotVisible: "Back"
 - assertNotVisible: "Take photo"
-- assertNotVisible: "Check my fit\\. Opens the camera\\."
+- assertNotVisible: "Check my fit"
 
 # Relaunch (no clearing): the stop screen again.
 - stopApp
@@ -68,7 +67,7 @@ name: T39 · Under 18 stops the app
 - assertVisible: "Kitted is for ages 18 and up\\."
 - assertNotVisible: "Back"
 - assertNotVisible: "Take photo"
-- assertNotVisible: "Get started"
+- assertNotVisible: "Find my style"
 
 # Leave the Simulator clean.
 - launchApp:

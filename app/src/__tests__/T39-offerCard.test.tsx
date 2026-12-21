@@ -15,6 +15,8 @@ import CameraRoute from '@/app/camera';
 import { textMessage } from '@/data/seedLoader';
 import type { ChatMessage, FitCheckRow, ProfileRow } from '@/data/types';
 import { BasicsScreen } from '@/features/onboarding/BasicsScreen';
+import { ConsentScreen } from '@/features/onboarding/ConsentScreen';
+import { firstHello, firstThread, tapLater } from '@/features/onboarding/firstCheckOffer';
 import { FirstCheckOfferCard } from '@/features/onboarding/FirstCheckOfferCard';
 import { StyleGameScreen } from '@/features/onboarding/StyleGameScreen';
 import { endStyleGame } from '@/features/onboarding/styleGameSession';
@@ -61,13 +63,13 @@ jest.mock('@/features/toast/toast', () => ({ showToast: jest.fn() }));
 
 const life = setUpT39Tests();
 
-const TITLE = 'Want to check a fit now?';
-const BODY = 'Stand back so your shoes are in the shot. Not dressed for it? Later works.';
-const JOINED = `${TITLE} ${BODY}`;
-const CHECK_LABEL = 'Check my fit. Opens the camera.';
-const LATER_LINE = "No rush. Tap the camera button whenever you're ready.";
-const TURN_ON = "Send me a fit. I'll score it and start your closet.";
-const INTRO = "Before I score a photo, here's what happens to it.";
+const TITLE = 'Check your first outfit';
+const BODY = 'Send a photo for a score out of 10 and one change to try.';
+const JOINED = `${TITLE} ${BODY} Review how your photo is used before the camera opens. Only a scored check counts.`;
+const CHECK_LABEL = 'Check my fit';
+const LATER_LINE = "No rush. Tap the camera beside Ask Kit whenever you're ready.";
+const TURN_ON = "Fit checks are off. No photo was sent. Tap the camera to review your options anytime.";
+const INTRO = "Opening the camera sends nothing. You’ll review the photo before you send it.";
 
 // ── helpers ───────────────────────────────────────────────────────────────────────────────────────────────────────
 const pushes = () => (router.push as jest.Mock).mock.calls.map((c) => (typeof c[0] === 'string' ? c[0] : String((c[0] as { pathname?: string }).pathname)));
@@ -149,11 +151,11 @@ describe('OS5.2 · Check my fit', () => {
     await mount(<CameraRoute />);
     expect(textAt('consent-intro')).toBe(INTRO);
     expect(screen.getByText('Before your first fit check')).toBeTruthy();
-    expect(screen.getByText('Agree')).toBeTruthy();
+    expect(screen.getByText('Agree and open camera')).toBeTruthy();
     expect(screen.getByText('Not now')).toBeTruthy();
     expect(screen.getByLabelText('Close')).toBeTruthy();
     expect(byId('camera-screen')).toBeNull();
-    await press(screen.getByText('Agree'));
+    await press(screen.getByText('Agree and open camera'));
     const p = (await profile())!;
     expect([p.consentVersion, p.consentAt]).toEqual(['2', T0]);
     expect(byId('camera-screen')).not.toBeNull();
@@ -179,7 +181,7 @@ describe('OS5.2 · Check my fit', () => {
       expect(router.back).toHaveBeenCalledTimes(1);
       expect((await profile())?.consentVersion).toBeNull();
       expect([how, byId('offer-buttons')]).toEqual([how, null]);
-      expect(textAt('offer-title')).toBe(TITLE);
+      expect(byId('offer-card')).toBeNull();
       await r.unmount();
     }
     // The camera opened again (the accessory), Not now again: still one.
@@ -197,7 +199,7 @@ describe('OS5.2 · Check my fit', () => {
         <CameraRoute />
       </>,
     );
-    await press(screen.getByText('Agree'));
+    await press(screen.getByText('Agree and open camera'));
     expect(byId('camera-screen')).not.toBeNull();
     await r.unmount();
     r = await mount(<FirstCheckOfferCard m={offer} />);
@@ -217,8 +219,7 @@ describe('OS5.3 · Later', () => {
     let r = await mount(<FirstCheckOfferCard m={offer} />);
     await press(screen.getByText('Later'));
     expect(byId('offer-buttons')).toBeNull();
-    expect(textAt('offer-title')).toBe(TITLE);
-    expect(textAt('offer-body')).toBe(BODY);
+    expect(byId('offer-card')).toBeNull();
     expect(routerCalls()).toBe(0);
     expect(await mockT39.store.getKv('firstCheckOffer.laterAt')).toBe(String(T0));
     const lines = (await chat()).filter((m) => m.text === LATER_LINE);
@@ -227,7 +228,7 @@ describe('OS5.3 · Later', () => {
     await r.unmount();
     // Reopened (a relaunch): still no buttons.
     r = await mount(<FirstCheckOfferCard m={offer} />);
-    expect(byId('offer-card')).not.toBeNull();
+    expect(byId('offer-card')).toBeNull();
     expect(byId('offer-buttons')).toBeNull();
     await r.unmount();
   });
@@ -274,7 +275,7 @@ describe('OS5.7 · nothing leaves the phone before Agree', () => {
     endStyleGame();
     const random = jest.spyOn(Math, 'random').mockReturnValue(seedRandom(42)());
     let r = await mount(<StyleGameScreen />);
-    expect(await playStyleGame({ me: 1 })).toBe(9); // the overlay's tap (SG1.4), then 8 cards
+    expect(await playStyleGame({ me: 1 })).toBe(8); // The first answer counts immediately.
     expect(textAt('results-title')).toBe("Here's your style");
     await pressId('results-continue');
     await r.unmount();
@@ -370,3 +371,34 @@ describe('F1.3 · the held photo', () => {
   });
 });
 
+
+describe('First conversation', () => {
+  it('uses the local profile without writing the greeting to history', async () => {
+    await seedOffer();
+    expect(firstHello(await profile())).toBe("Hi Alex, I'm Kit, your stylist. I use AI to suggest outfits based on your Smart casual and Workwear picks.");
+    expect(firstHello()).toBe("I'm Kit, your stylist. I use AI to suggest outfits.");
+    expect((await chat())[0]?.text).toBeNull();
+    expect(firstThread(await chat()).fresh).toBe(true);
+    expect(firstThread([...(await chat()), textMessage('q', T0 + 5, 'user', 'Hi')]).fresh).toBe(false);
+  });
+
+  it('replaces Later on decline and leaves one photo-free example action', async () => {
+    await seedOffer();
+    await tapLater(mockT39.store, T0 + 3, () => 'later');
+    expect(firstThread(await chat()).kept.map(m => m.id)).toEqual(['M-100', 'later']);
+    const sheet = await mount(<ConsentScreen mode="sheet" after="camera" />);
+    await press(screen.getByText('Not now'));
+    await sheet.unmount();
+    const { kept, replyId } = firstThread(await chat());
+    expect(kept.map(m => m.id)).toEqual(['M-100', replyId]);
+    const message = kept[1]!;
+    await mount(<ThreadRow offerReply={message.id === replyId} pending item={{ type: 'msg', key: message.id, message, showWho: false, answer: false, newest: true, gap: 0 }} />);
+    expect(screen.getByText(TURN_ON)).toBeTruthy();
+    await press(screen.getByText('See an example check'));
+    expect(pushes()).toEqual(['/sheets/example']);
+    const current = (await profile())!;
+    await write(() => mockT39.store.profile.put({ ...current, consentVersion: '2' }));
+    expect(screen.queryByText('See an example check')).toBeNull();
+    expect(screen.queryByText(TURN_ON)).toBeNull();
+  });
+});

@@ -14,7 +14,7 @@ const NONE: ReadonlySet<string> = new Set();
 /** What VoiceOver reads once the dots are gone (the stored hello draws from the string, not from stored text). */
 const lineOf = (beat: Beat): string => (beat.kind === 'hello' ? t('stylist.aiNote') : t('plan.intro'));
 
-export function useTypingBeat(rows: readonly ChatMessage[], seenUntil: number | undefined, focused: boolean) {
+export function useTypingBeat(rows: readonly ChatMessage[], seenUntil: number | undefined, focused: boolean, hello?: string) {
   const [run, setRun] = useState<{ beat: Beat; stage: 'typing' | 'lead' } | null>(null);
   // The same render that finds a beat already holds its rows: a row that mounts first would never get its entrance.
   const found = run === null && seenUntil !== undefined && focused ? arrivals.findBeat(rows, seenUntil) : null;
@@ -27,6 +27,9 @@ export function useTypingBeat(rows: readonly ChatMessage[], seenUntil: number | 
 
   // How many cards trail the lead right now (read when the dots end: a card written during them still gets its beat).
   const trailing = useRef(0);
+  // Profile loading must not restart the timers or announce "writing" twice.
+  const greeting = useRef(hello);
+  useEffect(() => { greeting.current = hello; }, [hello]);
   const running = run?.beat ?? null;
   useEffect(() => {
     if (!running) return;
@@ -35,7 +38,7 @@ export function useTypingBeat(rows: readonly ChatMessage[], seenUntil: number | 
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(
       setTimeout(() => {
-        AccessibilityInfo.announceForAccessibility?.(lineOf(running));
+        AccessibilityInfo.announceForAccessibility?.(running.kind === 'hello' && greeting.current ? greeting.current : lineOf(running));
         if (trailing.current === 0) {
           setRun(null);
           return;

@@ -132,7 +132,7 @@ Two quiet rows after the fixes: `How I scored` (today's math sheet, unchanged) a
 - `app/src/features/stylist/cards/FitCheckCard.tsx`, `RecheckCard.tsx`, `app/src/features/fitcheck/explain.ts` (the summary lines), `en.ts`: the quieter card and the button.
 - `app/src/features/lookbook/`: the two rows.
 - `firebase/functions/src/api/`: the uncounted explain call and its limit.
-- The onboarding Example check (`specs/onboarding-screens.md` OS2) follows the same card rules: no gain on its fix, no Why.
+- The onboarding Example check (`specs/onboarding-screens.md` OS2) shows no gain or math. Its shoe explanation is local, with no chat request or question counted.
 - Must not break: same photo, same score (F2.1); every card with a fix has a free fix (F2.7); the re-check bar (F3.1); the correction's number before Save (F4.1).
 
 ## Assumptions

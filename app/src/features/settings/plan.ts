@@ -54,6 +54,12 @@ export function planStatus(p: PlanInfo, zone: ZoneOffset): { title: string; deta
 export const planShortName = (p: PlanInfo): string =>
   t(p.kind === 'free' ? 'you.plan.free' : p.kind === 'beta' ? 'you.plan.beta' : p.kind === 'trial' ? 'you.plan.trial' : 'you.plan.pro');
 
+/** What is left, never "n of m" (HCI review 8.1, 9.1): "1 check left" / "3 checks left" / "No checks left". */
+export const checksLeftText = (left: number): string =>
+  left <= 0 ? t('usage.checksLeft.none') : left === 1 ? t('usage.checksLeft.one') : t('usage.checksLeft.other', { n: left });
+export const questionsLeftText = (left: number): string =>
+  left <= 0 ? t('usage.questionsLeft.none') : left === 1 ? t('usage.questionsLeft.one') : t('usage.questionsLeft.other', { n: left });
+
 export interface UsageLine {
   key: 'checks' | 'recheck' | 'questions';
   label: string;
@@ -68,18 +74,18 @@ export interface UsageLine {
  * passed unused.
  */
 export function usageLines(s: Pick<QuotaSnapshot, 'checksUsed' | 'checkLimit' | 'questionsUsed' | 'questionLimit' | 'recheckOpen'>, rechecksUsed: number): UsageLine[] {
-  const checks = t('usage.of', { used: Math.min(s.checksUsed, s.checkLimit), limit: s.checkLimit });
-  const questions = t('usage.of', { used: Math.min(s.questionsUsed, s.questionLimit), limit: s.questionLimit });
+  // The limits come from the snapshot (free, Pro or beta), never a fixed allowance.
+  const checks = checksLeftText(s.checkLimit - s.checksUsed);
+  const questions = questionsLeftText(s.questionLimit - s.questionsUsed);
   const recheck = s.recheckOpen || (rechecksUsed === 0 && s.checksUsed === 0)
     ? t('usage.recheckLeft')
     : rechecksUsed > 0
       ? t('usage.used')
       : t('usage.recheckClosed');
-  const ofSpoken = (used: number, limit: number) => t('usage.a11y.of', { used: Math.min(used, limit), limit });
   return [
-    { key: 'checks', label: t('usage.checks'), value: checks, spoken: t('settings.a11y.value', { label: t('usage.checks'), value: ofSpoken(s.checksUsed, s.checkLimit) }) },
+    { key: 'checks', label: t('usage.checks'), value: checks, spoken: t('settings.a11y.value', { label: t('usage.checks'), value: checks }) },
     { key: 'recheck', label: t('usage.recheck'), value: recheck, spoken: t('settings.a11y.value', { label: t('usage.recheck'), value: recheck }) },
-    { key: 'questions', label: t('usage.questions'), value: questions, spoken: t('settings.a11y.value', { label: t('usage.questions'), value: ofSpoken(s.questionsUsed, s.questionLimit) }) },
+    { key: 'questions', label: t('usage.questions'), value: questions, spoken: t('settings.a11y.value', { label: t('usage.questions'), value: questions }) },
   ];
 }
 

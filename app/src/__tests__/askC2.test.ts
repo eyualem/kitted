@@ -325,7 +325,7 @@ describe('Questions go to OpenAI only with the agreement that says so (#329)', (
   });
   it('the agreement names OpenAI for questions and Google for photos', () => {
     expect(t('onb.consent.sent3')).toMatch(/to OpenAI/);
-    expect(t('onb.consent.sent1')).toMatch(/Google's Gemini/);
+    expect(t('onb.consent.sent1')).toMatch(/blur.*before sending a copy to Google/);
     expect(t('onb.consent.kept3')).toMatch(/OpenAI up to 30 days/);
     expect(t('privacy.promise')).toMatch(/Questions you type to Kit go to OpenAI/);
   });

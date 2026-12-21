@@ -1,4 +1,4 @@
-// T113 · "Now put them in order" (specs/style-game.md SG2): two of his Me's side by side, on their second drawings. A tap
+// T113 · "Which is more you?" (specs/style-game.md SG2): two of his Me's side by side, on their second drawings. A tap
 // picks one: a light tap of the haptic, a ring on the pick while the other fades, then after 260 ms (120 under Reduce
 // Motion) the next pair. Taps in that pause are ignored. Mounted once per pair (keyed by the round), so each pair starts
 // clean.
@@ -51,6 +51,7 @@ export function GameRanking({ pair, mes, width }: { pair: readonly [StyleKey, St
           <RankCard key={look} side={i === 0 ? 'left' : 'right'} look={look} width={cardW} chosen={chosen === look} faded={chosen !== null && chosen !== look ? dim : null} onPress={() => pick(look)} />
         ))}
       </View>
+      <KText variant="subheadline" color="ink2" style={{ textAlign: 'center' }}>{t('game.order.edit')}</KText>
     </View>
   );
 }
@@ -65,11 +66,14 @@ function RankCard({ side, look, width, chosen, faded, onPress }: { side: 'left' 
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={t(descKey(look, 1))}
-        style={[styles.card, { width, backgroundColor: colors.surface2, borderColor: chosen ? colors.ink : 'transparent' }]}
+        style={[styles.card, { width, backgroundColor: colors.surface, borderColor: chosen ? colors.ink : colors.line }]}
       >
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Outfit outfit={outfit} w={Math.min(150, width - 2 * space.m)} />
         </View>
+        <KText variant="subheadline" weight="600" style={{ textAlign: 'center' }}>
+          {t(side === 'left' ? 'game.order.left' : 'game.order.right')}
+        </KText>
       </Pressable>
     </Animated.View>
   );
@@ -79,5 +83,5 @@ const styles = StyleSheet.create({
   wrap: { gap: space.xl },
   title: { gap: space.xs },
   pair: { justifyContent: 'center', alignItems: 'center', gap: space.m },
-  card: { alignItems: 'center', paddingVertical: space.l, borderRadius: 18, borderCurve: 'continuous', borderWidth: 2.5 },
+  card: { alignItems: 'center', gap: space.l, paddingVertical: space.l, borderRadius: 18, borderCurve: 'continuous', borderWidth: 2.5 },
 });

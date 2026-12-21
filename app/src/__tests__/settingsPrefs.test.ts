@@ -79,17 +79,19 @@ describe('plan and usage lines', () => {
   const values = (s: typeof snap, rechecks: number) => usageLines(s, rechecks).map((l) => l.value);
 
   it('counts today, and says where the re-check stands', () => {
-    expect(values(snap, 0)).toEqual(['0 of 1', '1 left', '3 of 5']);
-    expect(values({ ...snap, checksUsed: 1, recheckOpen: true }, 0)).toEqual(['1 of 1', '1 left', '3 of 5']);
-    expect(values({ ...snap, checksUsed: 1 }, 1)).toEqual(['1 of 1', 'Used', '3 of 5']);
-    expect(values({ ...snap, checksUsed: 1 }, 0)).toEqual(['1 of 1', 'Closed', '3 of 5']);
-    expect(values({ ...snap, checkLimit: 10, questionLimit: 50, checksUsed: 2 }, 0)[0]).toBe('2 of 10');
-    // Never more than the limit (a demo override can say more).
-    expect(values({ ...snap, questionsUsed: 9 }, 0)[2]).toBe('5 of 5');
+    // What is left, never "n of m" (HCI review 9.1): the limits come from the snapshot, not a fixed free allowance.
+    expect(values(snap, 0)).toEqual(['1 check left', '1 left', '2 questions left']);
+    expect(values({ ...snap, checksUsed: 1, recheckOpen: true }, 0)).toEqual(['No checks left', '1 left', '2 questions left']);
+    expect(values({ ...snap, checksUsed: 1 }, 1)).toEqual(['No checks left', 'None left', '2 questions left']);
+    expect(values({ ...snap, checksUsed: 1 }, 0)).toEqual(['No checks left', 'Closed', '2 questions left']);
+    expect(values({ ...snap, checkLimit: 10, questionLimit: 50, checksUsed: 2 }, 0)[0]).toBe('8 checks left');
+    expect(values({ ...snap, questionLimit: 4 }, 0)[2]).toBe('1 question left');
+    // Never below none (a demo override can say more used than the limit).
+    expect(values({ ...snap, questionsUsed: 9 }, 0)[2]).toBe('No questions left');
   });
 
   it('reads each row as one sentence', () => {
-    expect(usageLines(snap, 0).map((l) => l.spoken)).toEqual(['Fit checks, 0 of 1 used', 'Re-check, 1 left', 'Questions, 3 of 5 used']);
+    expect(usageLines(snap, 0).map((l) => l.spoken)).toEqual(['Fit checks, 1 check left', 'Re-check, 1 left', 'Questions, 2 questions left']);
   });
 });
 

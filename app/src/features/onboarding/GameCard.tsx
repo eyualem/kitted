@@ -39,13 +39,11 @@ export interface GameCardProps {
   onLit(lit: 'me' | 'notMe' | null): void;
   /** VoiceOver moves to the new card after an answer (SG9). */
   focusOnMount?: boolean;
-  /** SG1.4: the lesson covers the card; it can't be swiped until it's tapped away. */
-  locked?: boolean;
-  /** SG1.4: the lesson was just tapped away: card 1 leans once. */
+  /** First visit only. The card stays interactive throughout the hint. */
   leanArmed?: boolean;
 }
 
-/** After the lesson's tap, a beat before the lean (SG1.4). */
+/** On first appearance, a beat before the lean (SG1.4). */
 const LEAN_AFTER_MS = 500;
 const LEAN_PT = 18;
 
@@ -54,7 +52,7 @@ export function cardLabel(look: StyleKey, index: number, peek: 0 | 1): string {
   return t('game.card.a11y', { n: index + 1, view: peek + 1, desc: t(descKey(look, peek)) });
 }
 
-type Callbacks = Pick<GameCardProps, 'onAnswer' | 'onPeek' | 'onLeaned' | 'onLit' | 'leaned' | 'width'> & { reduce: boolean; locked: boolean; setStamp(s: 'me' | 'notMe' | null): void };
+type Callbacks = Pick<GameCardProps, 'onAnswer' | 'onPeek' | 'onLeaned' | 'onLit' | 'leaned' | 'width'> & { reduce: boolean; setStamp(s: 'me' | 'notMe' | null): void };
 
 /** One card's touch and motion, made once per card (its timers and the pan handlers live here, not in render). */
 class CardMotion {
@@ -65,7 +63,7 @@ class CardMotion {
   private leaving = false;
   private exitTimer: ReturnType<typeof setTimeout> | null = null;
   private releaseHold: (() => void) | null = null;
-  /** When the card could first be answered (shown, lesson gone): FS4 times the answer from here. */
+  /** When the card could first be answered: FS4 times the answer from here. */
   private shownAt: number | null = null;
   private leanTimer: ReturnType<typeof setTimeout> | null = null;
   private touch = { out: false, sideways: false, lit: null as 'me' | 'notMe' | null };
@@ -73,8 +71,8 @@ class CardMotion {
   constructor(dx: number) {
     this.x = new Animated.Value(dx);
     this.pan = PanResponder.create({
-      onStartShouldSetPanResponder: () => !this.leaving && !this.cb?.locked,
-      onMoveShouldSetPanResponder: () => !this.leaving && !this.cb?.locked,
+      onStartShouldSetPanResponder: () => !this.leaving,
+      onMoveShouldSetPanResponder: () => !this.leaving,
       onPanResponderGrant: () => this.grant(),
       onPanResponderMove: (_e, g) => this.move(g.dx),
       onPanResponderTerminationRequest: (_e, g) => !this.touch.sideways && cardYields(g.dx, g.dy),
@@ -87,7 +85,7 @@ class CardMotion {
     this.cb = cb;
   }
 
-  /** The card is up and answerable (called from an effect: on mount, and when the lesson goes). */
+  /** The card is up and answerable (called from an effect: on mount). */
   markShown(now: number) {
     this.shownAt = now;
   }
@@ -96,7 +94,7 @@ class CardMotion {
    *  A second one while it leaves is ignored (a double tap). */
   leave(me: boolean) {
     const cb = this.cb;
-    if (this.leaving || !cb || cb.locked) return;
+    if (this.leaving || !cb) return;
     this.leaving = true;
     this.cancelLean();
     const fast = this.shownAt !== null && Date.now() - this.shownAt < FAST_ANSWER_MS;
@@ -129,7 +127,7 @@ class CardMotion {
     Animated.timing(this.fade, { toValue: 1, duration: 120, useNativeDriver: true }).start();
   }
 
-  /** SG1.3: the lean, a beat after the lesson is tapped away. Returns its cancel. */
+  /** SG1.3: the lean, a beat after the card appears. Returns its cancel. */
   scheduleLean(): () => void {
     this.leanTimer = setTimeout(() => {
       this.leanTimer = null;
@@ -196,18 +194,18 @@ class CardMotion {
   }
 }
 
-export function GameCard({ look, index, peek, leaned, dragDx, width, ask, onAnswer, onPeek, onLeaned, onLit, focusOnMount, locked = false, leanArmed = false }: GameCardProps) {
+export function GameCard({ look, index, peek, leaned, dragDx, width, ask, onAnswer, onPeek, onLeaned, onLit, focusOnMount, leanArmed = false }: GameCardProps) {
   const { colors, a11y, scheme } = useTheme();
   const reduce = a11y.reduceMotion;
   const [motion] = useState(() => new CardMotion(dragDx ?? 0));
   const [stamp, setStamp] = useState<'me' | 'notMe' | null>(null);
   const x = motion.x;
   useEffect(() => {
-    motion.update({ onAnswer, onPeek, onLeaned, onLit, leaned, width, reduce, locked, setStamp });
-  }, [motion, onAnswer, onPeek, onLeaned, onLit, leaned, width, reduce, locked]);
+    motion.update({ onAnswer, onPeek, onLeaned, onLit, leaned, width, reduce, setStamp });
+  }, [motion, onAnswer, onPeek, onLeaned, onLit, leaned, width, reduce]);
   useEffect(() => {
-    if (!locked) motion.markShown(Date.now());
-  }, [locked, motion]);
+    motion.markShown(Date.now());
+  }, [motion]);
   useEffect(() => () => motion.dispose(), [motion]);
   // The dock's Me / Not me: only presses made while this card is up (one made for an earlier card is spent).
   const [askedBefore] = useState(() => ask?.n ?? 0);
@@ -224,9 +222,9 @@ export function GameCard({ look, index, peek, leaned, dragDx, width, ask, onAnsw
     return () => clearTimeout(id);
   }, [focusOnMount]);
 
-  // SG1.3 / SG1.4: right after the lesson is tapped away, card 1 leans right then left once (once per install), never
+  // SG1.3 / SG1.4: right after the card appears, card 1 leans right then left once (once per install), never
   // under Reduce Motion.
-  const lean = leanArmed && !locked && shouldLean(index, leaned, reduce) && dragDx === undefined;
+  const lean = leanArmed && shouldLean(index, leaned, reduce) && dragDx === undefined;
   useEffect(() => (lean ? motion.scheduleLean() : undefined), [lean, motion]);
 
   const outfit = LOOKS.find((l) => l.style === look)!.outfits[peek];
@@ -242,10 +240,12 @@ export function GameCard({ look, index, peek, leaned, dragDx, width, ask, onAnsw
       testID="game-card"
       {...motion.pan.panHandlers}
       accessible
+      accessibilityRole="button"
+      accessibilityHint={t(peek ? 'game.peekBack' : 'game.peekHint')}
       accessibilityLabel={cardLabel(look, index, peek)}
       accessibilityActions={[{ name: 'anotherOutfit', label: t('game.anotherOutfit') }]}
       onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === 'anotherOutfit') onPeek();
+        if (e.nativeEvent.actionName === 'anotherOutfit' || e.nativeEvent.actionName === 'activate') onPeek();
       }}
       style={[
         styles.card,
@@ -267,6 +267,11 @@ export function GameCard({ look, index, peek, leaned, dragDx, width, ask, onAnsw
       <View style={[styles.art, { backgroundColor: colors.surface2 }]} {...hidden}>
         <Outfit outfit={outfit} w={drawW} />
       </View>
+      <View style={styles.peek} {...hidden}>
+        <KText testID="game-peek-hint" variant="subheadline" weight="600" style={{ textAlign: 'center' }}>
+          {t(peek ? 'game.peekBack' : 'game.peekHint')}
+        </KText>
+      </View>
       <Animated.View testID="game-stamp-me" {...hidden} pointerEvents="none" style={[styles.stamp, styles.stampMe, { backgroundColor: colors.primary, opacity: meOpacity }]}>
         <KText variant="headline" weight="700" color="onPrimary" maxFontSizeMultiplier={1.4}>
           {t('game.me')}
@@ -283,7 +288,8 @@ export function GameCard({ look, index, peek, leaned, dragDx, width, ask, onAnsw
 
 const styles = StyleSheet.create({
   card: { alignSelf: 'center', borderWidth: 1, borderRadius: 18, borderCurve: 'continuous', padding: space.m, gap: space.m },
-  art: { alignItems: 'center', borderRadius: 14, borderCurve: 'continuous', paddingVertical: space.l },
+  art: { alignItems: 'center', borderRadius: 14, borderCurve: 'continuous', paddingVertical: space.s },
+  peek: { minHeight: 32, justifyContent: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   stamp: { position: 'absolute', top: space.xl + space.l, paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: 10 },

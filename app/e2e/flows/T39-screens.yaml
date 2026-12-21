@@ -2,7 +2,7 @@
 # plain; About you on open (3) shows every word with nothing picked and Continue off; ready (4); Restore (136) has no
 # name field; Kit's offer (280), after Later (281), after Not now (282), after a scored check (283); set up before this
 # change (12, 212) shows no offer; Style profile with Name and Age (284) and an older profile (80).
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T39-screens.yaml (Metro running)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T39-screens.yaml (Metro running)
 appId: com.trykitted.kitted
 name: T39 · setup, offer and Style profile screens
 ---
@@ -15,7 +15,7 @@ name: T39 · setup, offer and Style profile screens
     visible: "Is this your style\\?"
     timeout: 90000
 # T113: screen 2 is the style game's card 1 (seed 42); the grid's title and line are gone.
-- assertVisible: "One outfit at a time\\."
+- assertVisible: "Your picks help Kit suggest outfits\\."
 - assertNotVisible: "Me or not me\\?"
 - assertVisible: "Outfit 1 of 8, view 1 of 2\\. .*"
 - assertNotVisible: "What's your style\\?"
@@ -33,21 +33,17 @@ name: T39 · setup, offer and Style profile screens
     timeout: 90000
 - assertVisible: "Step 3 of 3"
 - assertVisible: "What should Kit call you\\?"
-- assertVisible: "How old are you\\?"
+- assertVisible: "What’s your age range\\?"
 - assertVisible: "Under 18"
 - assertVisible: "18–21"
 - assertVisible: "22–25"
 - assertVisible: "26–30"
 - assertVisible: "31 or older"
-- assertVisible: "Stays on your phone\\. It never changes your score\\."
+- assertVisible: "Kitted is for ages 18 and up\\. Your age range stays on this phone and never affects your score\\."
 - assertVisible:
-    text: "Continue"
+    text: "Finish setup"
     enabled: false
-# #506: a small Skip that waits for an age (the hint is hidden from VoiceOver; the render tests check it).
-- assertVisible:
-    text: "Skip"
-    enabled: false
-- assertNotVisible: "First name \\(optional\\)"
+- assertNotVisible: "Skip"
 - assertNotVisible: "Kit: .*"
 - assertNotVisible: "Birth year"
 - assertNotVisible: "Kitted is for 18 and up\\. It never changes your score\\."
@@ -67,10 +63,9 @@ name: T39 · setup, offer and Style profile screens
     text: "22–25"
     selected: true
 - assertVisible:
-    text: "Continue"
+    text: "Finish setup"
     enabled: true
-- assertNotVisible: "Pick your age to go on\\."
-# #506: with a name (Alex) there's no Skip.
+- assertNotVisible: "Choose your age range to finish setup\\."
 - assertNotVisible: "Skip"
 
 # 136 · Restore
@@ -82,7 +77,7 @@ name: T39 · setup, offer and Style profile screens
     visible: "Welcome back"
     timeout: 90000
 - assertVisible: "Your age first, then I'll bring back your fits\\."
-- assertVisible: "How old are you\\?"
+- assertVisible: "What’s your age range\\?"
 - assertNotVisible: "What should Kit call you\\?"
 - assertNotVisible: "Kit: .*"
 - assertNotVisible: "Step .* of .*"
@@ -95,9 +90,9 @@ name: T39 · setup, offer and Style profile screens
     env:
       SCREEN: "280"
 - extendedWaitUntil:
-    visible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+    visible: "Check your first outfit.*"
     timeout: 90000
-- assertVisible: ".*I'm Kit, your stylist\\."
+- assertVisible: ".*I'm Kit, your stylist\\..*"
 - assertVisible: "Later"
 
 # 281 · after Later
@@ -106,9 +101,10 @@ name: T39 · setup, offer and Style profile screens
     env:
       SCREEN: "281"
 - extendedWaitUntil:
-    visible: "Kit: No rush\\. Tap the camera button whenever you're ready\\."
+    visible: ".*No rush\\. Tap the camera beside Ask Kit whenever you're ready\\."
     timeout: 90000
-- assertVisible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+- assertNotVisible: "Check your first outfit.*"
+- assertVisible: "See an example check"
 - assertNotVisible: "Later"
 
 # 282 · after Not now
@@ -117,12 +113,12 @@ name: T39 · setup, offer and Style profile screens
     env:
       SCREEN: "282"
 - extendedWaitUntil:
-    visible: "Turn on fit checks"
+    visible: ".*Fit checks are off.*"
     timeout: 90000
-- assertVisible: "Review and turn on"
+- assertNotVisible: "Review and turn on"
 - assertNotVisible: "Later"
 - assertNotVisible:
-    text: "Turn on fit checks"
+    text: ".*Fit checks are off.*"
     index: 1
 
 # 283 · after a scored check
@@ -131,7 +127,7 @@ name: T39 · setup, offer and Style profile screens
     env:
       SCREEN: "283"
 - extendedWaitUntil:
-    visible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+    visible: "Check your first outfit.*"
     timeout: 90000
 - assertNotVisible: "Later"
 
@@ -143,7 +139,7 @@ name: T39 · setup, offer and Style profile screens
 - extendedWaitUntil:
     visible: "Stylist"
     timeout: 90000
-- assertNotVisible: "Want to check a fit now\\?.*"
+- assertNotVisible: "Check your first outfit.*"
 - runFlow:
     file: ../common/open-demo.yaml
     env:
@@ -151,7 +147,7 @@ name: T39 · setup, offer and Style profile screens
 - extendedWaitUntil:
     visible: "Turn on fit checks"
     timeout: 90000
-- assertNotVisible: "Want to check a fit now\\?.*"
+- assertNotVisible: "Check your first outfit.*"
 
 # 284 · Style profile, Name and Age
 - runFlow:

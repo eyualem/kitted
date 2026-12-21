@@ -170,7 +170,7 @@ describe('stored data (HB9–HB11)', () => {
 describe('what he agrees to (HB12–HB14)', () => {
   test('HB12: consent names the fit, not height or build; the version stays 2', () => {
     expect(t('onb.consent.sent3')).not.toMatch(/height|build/i);
-    expect(t('onb.consent.sent3')).toMatch(/the fit you like if you gave it/);
+    expect(t('onb.consent.sent3')).toMatch(/preferred fit/); // Codex's consent wording, kept by the founder Dec 21 (log #540)
     expect(CONSENT_VERSION).toBe('2');
   });
 

@@ -177,7 +177,7 @@ export const SCREENS: readonly ScreenScenario[] = [
   { n: 43, name: 'Camera · come a little closer', id: 'S2', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/camera?guide=tooFar', under: '/stylist' },
   { n: 44, name: 'Camera · after the shot: too dark', id: 'S3', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/camera?review=dark', under: '/stylist' },
   { n: 45, name: "Camera · after the shot: can't find you", id: 'S3', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/camera?review=noPerson', under: '/stylist' },
-  { n: 46, name: 'Scan · 3 pieces in view', id: 'C4', scenario: 'full', onboarded: true, now: '2026-10-22T07:45:00', href: '/scan', under: '/closet' },
+  { n: 46, name: 'Scan · 3 areas in view', id: 'C4', scenario: 'full', onboarded: true, now: '2026-10-22T07:45:00', href: '/scan', under: '/closet' },
   { n: 47, name: 'Scan · too dark (flash offer)', id: 'C4', scenario: 'full', onboarded: true, now: '2026-10-22T07:45:00', href: '/scan?guide=dark', under: '/closet' },
   { n: 48, name: 'Scan · a person in view', id: 'C4', scenario: 'full', onboarded: true, now: '2026-10-22T07:45:00', href: '/scan?guide=person', under: '/closet' },
   { n: 49, name: 'Scan · a piece cut off', id: 'C4', scenario: 'full', onboarded: true, now: '2026-10-22T07:45:00', href: '/scan?guide=cutOff', under: '/closet' },
@@ -230,7 +230,7 @@ export const SCREENS: readonly ScreenScenario[] = [
   // caught fix done, its pieces, Show in chat); 98 the Sep 24 look whose photo was deleted (drawn pieces, no viewer).
   { n: 97, name: 'Lookbook · a look', id: 'L2', scenario: 'full', onboarded: true, now: '2026-10-22T12:21:00', href: '/lookbook/look/FC3', under: '/lookbook' },
   { n: 98, name: 'Lookbook · a look, photo deleted', id: 'L2', scenario: 'full', onboarded: true, now: '2026-10-22T12:21:00', href: '/lookbook/look/FC0', under: '/lookbook' },
-  // The scan inbox made visible (#280): 110 Closet with two scans waiting ("Waiting to be read · 2 photos"), 111 its sheet.
+  // The scan inbox made visible (#280): 110 Closet with two scans waiting ("Saved on this phone · 2 photos"), 111 its sheet.
   { n: 110, name: 'Closet · scans waiting', id: 'C1', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:52:00', href: '/closet' },
   { n: 111, name: 'Scan inbox', id: 'C1', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:52:00', href: '/sheets/scan-inbox', under: '/closet' },
   // Merging a duplicate (#280): the copy of the khaki chinos he kept with "No, a new one" ({dup}, filled in by the
@@ -365,7 +365,7 @@ export const SCREENS: readonly ScreenScenario[] = [
   { n: 271, name: 'You · Pro', id: 'Y1', scenario: 'full', onboarded: true, now: '2026-10-22T12:22:00', href: '/you', finish: { paywall: 'ok', pro: true } },
   // Setup as plain screens (T39, specs/onboarding-screens.md OS4–OS5; T34 holds 270–271): Stylist right after About
   // you with Kit's first-check offer, after Later, after Not now on the camera's agreement, after a scored check; and
-  // Style profile's Name and Age. Demo screens open the camera without the agreement (app/camera.tsx).
+  // Style profile's Name and Age. The camera checks the demo profile's saved agreement (app/camera.tsx).
   { n: 280, name: 'Stylist · Kit\'s offer', id: 'S1o', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/stylist', offer: 'open' },
   { n: 281, name: 'Stylist · after Later', id: 'S1o', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/stylist', offer: 'later' },
   { n: 282, name: 'Stylist · after Not now', id: 'S1o', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/stylist', offer: 'notNow' },

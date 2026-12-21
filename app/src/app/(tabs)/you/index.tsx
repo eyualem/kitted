@@ -22,6 +22,8 @@ import { t } from '@/i18n/en';
 import type { QuotaSnapshot } from '@/services/quota';
 import { useIsPro } from '@/services/entitlements';
 import { usePaywallOn } from '@/features/paywall/switch';
+import { spoken } from '@/features/held/content';
+import { checksLeftText, questionsLeftText } from '@/features/settings/plan';
 import { SettingsRows } from '@/features/settings/SettingsRows';
 import { goToStylist } from '@/router/stylistAction';
 
@@ -224,9 +226,7 @@ function PlanRow() {
   );
 }
 
-function questionsLeft(n: number): string {
-  return n === 1 ? t('you.today.question1') : t('you.today.questions', { n });
-}
+const questionsLeft = questionsLeftText;
 
 /** Today's check and questions (the mockup's last card). Free: done / next at 4 am, the re-check, questions left.
  *  Pro and the beta (FP7): the day's counts. Its button (#370): Check my fit while a check is left, else Re-check
@@ -243,10 +243,11 @@ function TodayCard({ s }: { s: QuotaSnapshot }) {
   let line: string;
   if (s.pro || s.tier === 'beta') {
     title = t('you.today.title');
-    right = t('you.today.resets');
-    line = t('you.today.pro', { checks: cLeft, checkLimit: s.checkLimit, questions: qLeft, questionLimit: s.questionLimit });
+    // Counts come from the snapshot's limits (Pro, beta), and say what is left. With none left, when the next one is.
+    right = cLeft > 0 ? t('you.today.resets') : t('you.today.next');
+    line = t('you.today.pro', { checks: checksLeftText(cLeft), questions: questionsLeftText(qLeft) });
   } else if (cLeft > 0) {
-    title = t('you.today.free');
+    title = checksLeftText(cLeft);
     right = null;
     line = questionsLeft(qLeft);
   } else {
@@ -257,7 +258,7 @@ function TodayCard({ s }: { s: QuotaSnapshot }) {
   return (
     <View testID="you-today">
       <KCard radius={radius.cardSmall}>
-        <View style={{ paddingHorizontal: space.rowX, paddingVertical: 14, gap: 2 }} accessible accessibilityLabel={[title, right, line].filter(Boolean).join('. ')}>
+        <View style={{ paddingHorizontal: space.rowX, paddingVertical: 14, gap: 2 }} accessible accessibilityLabel={[title, right, line].filter(Boolean).map((x) => spoken(x!)).join(' ')}>
           <View style={isAccessibilitySize ? { gap: 2 } : { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m }}>
             <KText variant="callout" weight="600" style={{ flexShrink: 1 }}>
               {title}

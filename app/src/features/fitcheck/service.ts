@@ -1252,7 +1252,16 @@ export function createFitCheckService(deps: ServiceDeps) {
       if (!row || row.status !== 'held') return null;
       return patchRow(checkId, { details: { ...row.details, held: { ...(row.details.held ?? { takenAt: row.createdAt }), saved: true } } });
     },
-    /** S17h "Don't score it" and "Not this one": the photo is deleted (it was never sent), with its card, its question
+    /** S17h "Later": the question goes away and the photo stays held, unsent. It is offered again after the next 4 a.m.
+     *  (offerHeld skips a photo already offered today). Never deletes anything. */
+    async deferHeld(checkId: string): Promise<boolean> {
+      const row = await store.fitChecks.get(checkId);
+      if (!row || row.status !== 'held') return false;
+      const held = { ...(row.details.held ?? { saved: false, takenAt: row.createdAt }), deferredAt: clock.nowMs() };
+      await patchRow(checkId, { details: { ...row.details, held } });
+      return true;
+    },
+    /** S17h "Delete saved photo" (and "Don't score it" before): the photo is deleted (it was never sent), with its card, its question
      *  and its row. Never scored, never asked about. */
     async dropHeld(checkId: string): Promise<boolean> {
       const row = await store.fitChecks.get(checkId);

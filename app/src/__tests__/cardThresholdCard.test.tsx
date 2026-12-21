@@ -1,6 +1,6 @@
 // T55 (F6.2): the morning card as he sees it. A card that waits for a second outfit says why and offers only the
 // camera; a checked card that suggested nothing reads "Today's fit" / "Tonight's fit" under his check's occasion; a
-// checked card that suggested an outfit keeps "You went with your own" and its own occasion. The contract:
+// checked card that suggested an outfit keeps "You wore your own outfit" and its own occasion. The contract:
 // tasks/T55/TESTING.md.
 //
 // The real card over a memory store filled by the real services (morning card, onboarding, fit check with the mock
@@ -202,7 +202,7 @@ describe('F6.2 · a checked card that suggested nothing', () => {
     within(el).getByText(scoreWordLabel(c.score!));
     expect(el.props.accessibilityLabel).toBe(`Today, ${occasionLabel('everyday')}: Today's fit, ${displayScore(c.score!)}, ${scoreWordLabel(c.score!)}. Shows the result.`);
     expect(el.props.accessibilityRole).toBe('button');
-    expect(screen.queryByText('You went with your own')).toBeNull();
+    expect(screen.queryByText('You wore your own outfit')).toBeNull();
     fireEvent.press(el);
     expect(setStylistAction).toHaveBeenCalledWith({ kind: 'scrollTo', messageId: await messageOfCheck(a.store, c.id) });
   });
@@ -218,7 +218,7 @@ describe('F6.2 · a checked card that suggested nothing', () => {
     within(el).getByText(scoreWordLabel(c.score!));
     expect(el.props.accessibilityLabel).toBe(`Tonight, ${occasionLabel('everyday')}: Tonight's fit, ${displayScore(c.score!)}, ${scoreWordLabel(c.score!)}. Shows the result.`);
     expect(el.props.accessibilityRole).toBe('button');
-    expect(screen.queryByText('You went with your own')).toBeNull();
+    expect(screen.queryByText('You wore your own outfit')).toBeNull();
   });
 
   it("F6.2 · a checked card that suggested nothing (edge: a re-check's score)", async () => {
@@ -253,7 +253,7 @@ describe('F6.2 · a checked card that suggested nothing', () => {
     // Last night's card, not collapsed by this morning's check: it reads as the evening that passed.
     await screen.findByText(/^Thursday/);
     expect(screen.queryByTestId('idea-checked')).toBeNull();
-    expect(screen.queryAllByText(/^Tonight's fit$|^Today's fit$|^You went with your own$|^You wore my pick$/)).toEqual([]);
+    expect(screen.queryAllByText(/^Tonight's fit$|^Today's fit$|^You wore your own outfit$|^You wore my pick$/)).toEqual([]);
   });
 
   it('F6.2 · a checked card that suggested nothing (edge: Past chats)', async () => {
@@ -267,7 +267,7 @@ describe('F6.2 · a checked card that suggested nothing', () => {
     expect(screen.queryAllByRole('button')).toEqual([]);
     fireEvent.press(el);
     expect(setStylistAction).not.toHaveBeenCalled();
-    expect(screen.queryByText('You went with your own')).toBeNull();
+    expect(screen.queryByText('You wore your own outfit')).toBeNull();
   });
 });
 
@@ -305,7 +305,7 @@ describe('F6.2 · the checked tag names the right occasion', () => {
     const el = await screen.findByTestId('idea-checked');
     within(el).getByText('Today · Class/Work');
     expect(within(el).queryByText('Today · Everyday')).toBeNull();
-    expect(el.props.accessibilityLabel.startsWith('Today, Class/Work: You went with your own, ')).toBe(true);
+    expect(el.props.accessibilityLabel.startsWith('Today, Class/Work: You wore your own outfit, ')).toBe(true);
   });
 
   it('F6.2 · the checked tag names the right occasion (edge: more than one check, and a re-check)', async () => {
@@ -348,7 +348,7 @@ describe('F6.2 · a checked card that suggested one', () => {
     await a.check('2026-10-22T07:42:00-04:00', { photoId: 'p01b', occasion: 'everyday' });
     await show(a, DAY_ID);
     const el = await screen.findByTestId('idea-checked');
-    within(el).getByText('You went with your own');
+    within(el).getByText('You wore your own outfit');
     expect(screen.queryAllByText(/^Today's fit$|^Tonight's fit$/)).toEqual([]);
   });
 
@@ -365,7 +365,7 @@ describe('F6.2 · a checked card that suggested one', () => {
     await show(a, DAY_ID);
     const el = await screen.findByTestId('idea-checked');
     within(el).getByText('You wore my pick');
-    expect(screen.queryAllByText(/^Today's fit$|^Tonight's fit$|^You went with your own$/)).toEqual([]);
+    expect(screen.queryAllByText(/^Today's fit$|^Tonight's fit$|^You wore your own outfit$/)).toEqual([]);
   });
 
   it("F6.2 · a checked card that suggested one (edge: a checked card with no outfit never gains one)", async () => {
@@ -378,6 +378,6 @@ describe('F6.2 · a checked card that suggested one', () => {
     await show(a, DAY_ID);
     const el = await screen.findByTestId('idea-checked');
     within(el).getByText("Today's fit");
-    expect(screen.queryByText('You went with your own')).toBeNull();
+    expect(screen.queryByText('You wore your own outfit')).toBeNull();
   });
 });

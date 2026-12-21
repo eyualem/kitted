@@ -24,8 +24,8 @@ const T0 = Date.parse('2026-10-22T07:41:00-04:00');
 const T1 = T0 + 60_000;
 const T2 = T0 + 120_000;
 const LOOKS = ['smart_casual', 'workwear'] as const;
-const LATER_LINE = "No rush. Tap the camera button whenever you're ready.";
-const TURN_ON = "Send me a fit. I'll score it and start your closet.";
+const LATER_LINE = "No rush. Tap the camera beside Ask Kit whenever you're ready.";
+const TURN_ON = "Fit checks are off. No photo was sent. Tap the camera to review your options anytime.";
 const DRAFT_KEYS = ['onboarding.looks', 'onboarding.basics', 'onboarding.about', 'onboarding.step', 'onboarding.otherStyle'] as const;
 
 async function fresh(): Promise<KittedStore> {

@@ -18,7 +18,7 @@ import { PAYWALL_AFTER_MS } from '@/features/finish/sequence';
 import { createFinishService, getFinish, type FinishDeps } from '@/features/finish/service';
 import { heldReadyContent, limitCardContent, type LimitCardContent } from '@/features/held/content';
 import { paywallOn, setDemoPaywall } from '@/features/paywall/switch';
-import { currentPlan, hasPro, planShortName, planStatus, usageLines } from '@/features/settings/plan';
+import { checksLeftText, currentPlan, hasPro, planShortName, planStatus, questionsLeftText, usageLines } from '@/features/settings/plan';
 import { en, t } from '@/i18n/en';
 import { manualClock, parseZonedIso } from '@/services/clock';
 import { counterIds } from '@/services/ids';
@@ -186,9 +186,9 @@ describe('FP7.1 · the 4th photo of the day is held', () => {
     const row = (await e.store.fitChecks.get(id))!;
     const s = await e.quota.snapshot();
     const want: LimitCardContent = {
-      state: 'limit', tag: 'Daily limit', tagRight: 'Resets at 4 am', title: "That's today's 3 fit checks.",
-      body: "I'll save this photo and score it after 4 am.", save: 'Save for tomorrow', tryPro: null, dontScore: null,
-      a11y: "Daily limit. That's today's 3 fit checks. I'll save this photo and score it after 4 am.",
+      state: 'limit', tag: 'Daily limit', tagRight: 'Resets at 4 am', title: "You've used today's 3 checks.",
+      body: 'Save this photo on this phone and decide tomorrow?', save: 'Save for later', tryPro: null, dontScore: null, discard: 'Discard photo',
+      a11y: "Daily limit. You've used today's 3 checks. Save this photo on this phone and decide tomorrow?",
     };
     expect(limitCardContent(row, s, { paywallBuilt: false })).toEqual(want);
     // No upgrade button, even once the paywall is built, and with the demo store script on.
@@ -199,7 +199,7 @@ describe('FP7.1 · the 4th photo of the day is held', () => {
     // The body never grows the re-check sentence on the beta (FP7 gives it exactly), with a re-check still open.
     expect(limitCardContent(row, { ...s, recheckOpen: true }, { paywallBuilt: true })).toEqual(want);
     // With no questions left the body is still FP7's.
-    expect(limitCardContent(row, { ...s, questionsUsed: 20 }, { paywallBuilt: true })!.body).toBe("I'll save this photo and score it after 4 am.");
+    expect(limitCardContent(row, { ...s, questionsUsed: 20 }, { paywallBuilt: true })!.body).toBe('Save this photo on this phone and decide tomorrow?');
     expect(await e.quota.canStartCheck()).toBe(false);
   });
 
@@ -221,7 +221,9 @@ describe('FP7.1 · the 4th photo of the day is held', () => {
     await e.svc.onAppOpen();
     await e.svc.onAppOpen();
     expect(await readyFor(e, held)).toHaveLength(1);
-    expect(heldReadyContent((await e.store.fitChecks.get(held))!)).toEqual({ text: "Ready to score last night's photo?", score: 'Score it', notThis: 'Not this one' });
+    expect(heldReadyContent((await e.store.fitChecks.get(held))!)).toEqual({
+      text: "Use today's check on your saved photo?", more: null, score: 'Score this photo', later: 'Later', delete: 'Delete saved photo',
+    });
     expect(e.reads.mock.calls.length).toBe(readsBefore);
     expect(await e.quota.canStartCheck()).toBe(true);
 
@@ -605,13 +607,13 @@ describe('FP7.5 · nothing to buy on the beta', () => {
         for (const recheckOpen of [false, true]) {
           for (const o of [undefined, { paywallBuilt: true }, { paywallBuilt: true, trialUsed: true }]) {
             const c = limitCardContent(held(saved), { ...base, questionsUsed, recheckOpen }, o)!;
-            add(c.tag, c.tagRight, c.title, c.body, c.save, c.tryPro, c.dontScore, c.a11y);
+            add(c.tag, c.tagRight, c.title, c.body, c.save, c.tryPro, c.dontScore, c.discard, c.a11y);
           }
         }
       }
     }
     const ready = heldReadyContent({ status: 'held', details: { held: { saved: true, takenAt: T0, offeredAt: T0 } } } as unknown as FitCheckRow)!;
-    add(ready.text, ready.score, ready.notThis);
+    add(ready.text, ready.more, ready.score, ready.later, ready.delete);
     add(questionLimitText({ tier: 'beta' }));
     // You → Plan & usage and Settings' row.
     const plan = currentPlan(false, T0, null, 'beta');
@@ -622,12 +624,13 @@ describe('FP7.5 · nothing to buy on the beta', () => {
     }
     // You's Today card (title, its right side and its line on beta), the morning card's line, the server's limit line.
     add(t('you.today.title'), t('you.today.resets'));
-    for (const [c, q] of [[3, 20], [0, 0], [1, 7]] as const) add(t('you.today.pro', { checks: c, checkLimit: 3, questions: q, questionLimit: 20 }));
+    add(t('you.today.next'));
+    for (const [c, q] of [[3, 20], [0, 0], [1, 7]] as const) add(t('you.today.pro', { checks: checksLeftText(c), questions: questionsLeftText(q) }));
     add(copy('own.limit.beta'), t('fail.limit'));
 
     // Not a vacuous sweep: the beta's own words are in it.
     expect(seen).toEqual(expect.arrayContaining([
-      '1 photo waiting to score', '3 questions left today', '0 questions left today', "That's today's 3 fit checks.", 'Save for tomorrow',
+      '1 photo saved for later', '3 questions left today', '0 questions left today', "You've used today's 3 checks.", 'Save for later',
       "That's 20 questions today. More at 4 am.", 'Kitted beta', '3 fit checks and 20 questions a day · resets at 4 am', 'Your fit checks reset at 4 am.',
     ]));
     expect(seen.length).toBeGreaterThan(300);
@@ -641,16 +644,18 @@ describe('FP7.5 · nothing to buy on the beta', () => {
     await e.svc.saveHeld(id);
     const row = (await e.store.fitChecks.get(id))!;
     expect(limitCardContent(row, await e.quota.snapshot(), { paywallBuilt: true })).toEqual({
-      state: 'saved', tag: 'Waiting to score', tagRight: 'After 4 am', title: null, body: "Saved. I'll score it when you open Kitted after 4 am.",
-      save: null, tryPro: null, dontScore: "Don't score it", a11y: "Waiting to score. After 4 am. Saved. I'll score it when you open Kitted after 4 am.",
+      state: 'saved', tag: 'Saved for later', tagRight: 'After 4 a.m.', title: null,
+      body: "Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.",
+      save: null, tryPro: null, dontScore: 'Delete saved photo', discard: null,
+      a11y: "Saved for later. After 4 a.m. Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.",
     });
-    // On free the saved body stays FP3's.
+    // On free the saved body is the same promise.
     const free = await setup({ tier: async () => 'free' });
     expect((await checkAt(free, '2026-10-22T20:00:00', { photoId: 'p01b' })).outcome).toBe('scored');
     const fid = (await checkAt(free, NIGHT, { photoId: 's15' })).id;
     await free.svc.saveHeld(fid);
     expect(limitCardContent((await free.store.fitChecks.get(fid))!, await free.quota.snapshot(), { paywallBuilt: false })!.body)
-      .toBe("Saved. I'll score it when you open Kitted after 4 am. It uses tomorrow's free check.");
+      .toBe("Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.");
   });
 
   it("FP7.5 · the morning card's checks-used line on beta, word for word", () => {
@@ -759,9 +764,9 @@ describe('FP7.7 · the beta plan', () => {
     e.clock.set(at('2026-10-22T12:22:00'));
     const rows = usageLines(await e.quota.snapshot(), 0);
     expect(rows.map((r) => [r.label, r.value, r.spoken])).toEqual([
-      ['Fit checks', '1 of 3', 'Fit checks, 1 of 3 used'],
+      ['Fit checks', '2 checks left', 'Fit checks, 2 checks left'],
       ['Re-check', '1 left', 'Re-check, 1 left'],
-      ['Questions', '0 of 20', 'Questions, 0 of 20 used'],
+      ['Questions', '20 questions left', 'Questions, 20 questions left'],
     ]);
   });
 

@@ -1,7 +1,7 @@
 // Scan clothes (C4 "Take photo" / "Choose photos"; DECISIONS-LOG #88, #100): a full-screen camera,
 // always dark, rear camera. The preview is sized to the photo's own 4:3, so what he sees is exactly
 // what's saved. Live tips (too dark + torch, a person in view, no clothes, hold still, glare, a
-// piece cut off, too far, "{n} pieces in view") come from guidance.ts; each piece found gets corner
+// piece cut off, too far, "{n} areas in view") come from guidance.ts; each piece found gets corner
 // brackets. After the shot (or a library pick) a quick check opens the S3 panel when something's
 // off; then the photo is prepped on the phone (any face hidden) and saved to the scan inbox. Reading
 // clothes from photos isn't built yet (style-council session), and the "Saved" panel says so.
@@ -11,7 +11,7 @@ import { File } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconButton, KButton, KText, fixed, opacity, size, space, useTheme } from '@/design-system';
@@ -26,7 +26,7 @@ import { createExposureClock, createTipFilter, scanIssue, scanPieces, scanTip, t
 import { issueTitle, scanTipCopy } from '@/features/camera/guidanceCopy';
 import { RetakePanel } from '@/features/camera/RetakePanel';
 import { assessLine, simIssue, simScanEvent } from '@/features/camera/simGuide';
-import { saveDemoScan, saveScan } from './inbox';
+import { SCAN_INBOX_HREF, saveDemoScan, saveScan } from './inbox';
 import { saveOutcome } from './saveOutcome';
 import { SimFlatLay } from './SimFlatLay';
 
@@ -38,6 +38,7 @@ type Stage =
   | { kind: 'checking'; uri: string | null }
   | { kind: 'issue'; uri: string | null; issue: Issue; source: 'camera' | 'library' }
   | { kind: 'batch'; items: { uri: string; issue: Issue | null }[] }
+  | { kind: 'confirm'; uri: string; source: 'camera' | 'library' }
   | { kind: 'saved'; count: number }
   | { kind: 'notSaved'; many: boolean; source: 'camera' | 'library' };
 
@@ -154,7 +155,11 @@ export function ScanCameraScreen() {
     const a = await assess(uri, 'scan');
     const issue = scanIssue(a);
     if (__DEV__) guideLog(`[guide] scan after the shot (${source}) → ${issue?.reason ?? 'fine'} · ${assessLine(a)}`);
-    if (!issue) return save([uri], source);
+    // A clean shot isn't kept until he says so (review §6.2): "Save photo on this phone" or "Retake".
+    if (!issue) {
+      setStage({ kind: 'confirm', uri, source });
+      return;
+    }
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     setStage({ kind: 'issue', uri, issue, source });
   };
@@ -208,7 +213,7 @@ export function ScanCameraScreen() {
   }, [p.library]);
 
   const backToLive = () => {
-    if (stage.kind === 'issue') deleteFiles([stage.uri]);
+    if (stage.kind === 'issue' || stage.kind === 'confirm') deleteFiles([stage.uri]);
     if (stage.kind === 'batch') deleteFiles(stage.items.map((i) => i.uri));
     busy.current = false;
     setStage({ kind: 'live' });
@@ -217,7 +222,7 @@ export function ScanCameraScreen() {
   // --- render ----------------------------------------------------------------------------
   if (permission === 'denied') return <ScanCameraOff onPick={() => void pickFromLibrary()} />;
 
-  const frozen = stage.kind === 'issue' || stage.kind === 'checking' ? stage.uri : null;
+  const frozen = stage.kind === 'issue' || stage.kind === 'checking' || stage.kind === 'confirm' ? stage.uri : null;
   const live = stage.kind === 'live';
   // One flash control at a time (C6, #287), as in the fit-check camera.
   const flashUi = flashControls({ offered: offerFlash, flash: torch, canOffer: live, timerSlot: false });
@@ -249,7 +254,7 @@ export function ScanCameraScreen() {
       <View style={[styles.topBar, { top: insets.top + 3 }]}>
         <IconButton icon="close" variant="glass" diameter={44} label={t('cam.a11y.close')} onPress={() => router.back()} />
         {/* The pill goes while a panel shows (the panel says what's wrong). */}
-        {stage.kind === 'issue' || stage.kind === 'batch' || stage.kind === 'saved' ? (
+        {stage.kind === 'issue' || stage.kind === 'batch' || stage.kind === 'saved' || stage.kind === 'confirm' ? (
           <View style={styles.tipSpacer} />
         ) : (
           <View style={styles.tip} accessibilityLiveRegion="polite">
@@ -302,7 +307,19 @@ export function ScanCameraScreen() {
                 ? { title: t('cam.retake.withFlash'), icon: 'flash', onPress: () => { setTorch(true); backToLive(); } }
                 : { title: t('cam.retake.retake'), onPress: backToLive }
           }
-          secondary={stage.issue.allowUse ? { title: t('cam.retake.useAnyway'), onPress: () => (stage.uri ? void save([stage.uri], stage.source) : void saveDemoScan(store, Date.now()).then(() => setStage({ kind: 'saved', count: 1 }))) } : undefined}
+          secondary={stage.issue.allowUse ? { title: t('scan.retake.saveCropped'), onPress: () => (stage.uri ? void save([stage.uri], stage.source) : void saveDemoScan(store, Date.now()).then(() => setStage({ kind: 'saved', count: 1 }))) } : undefined}
+        />
+      ) : stage.kind === 'confirm' ? (
+        <RetakePanel
+          tone="done"
+          title={t('scan.confirm.title')}
+          body={t('scan.confirm.body')}
+          primary={{ title: t('scan.confirm.save'), onPress: () => void save([stage.uri], stage.source) }}
+          secondary={
+            stage.source === 'library'
+              ? { title: t('cam.retake.chooseAnother'), icon: 'photo', onPress: () => { backToLive(); void pickFromLibrary(); } }
+              : { title: t('scan.confirm.retake'), onPress: backToLive }
+          }
         />
       ) : stage.kind === 'batch' ? (
         <BatchPanel items={stage.items} onSave={(uris) => void save(uris, 'library')} onChooseOthers={() => { backToLive(); void pickFromLibrary(); }} />
@@ -322,8 +339,9 @@ export function ScanCameraScreen() {
           tone="done"
           title={stage.count === 1 ? t('scan.saved.title') : t('scan.saved.titleMany', { n: stage.count })}
           body={stage.count === 1 ? t('scan.saved.body') : t('scan.saved.bodyMany')}
-          primary={{ title: t('scan.another'), icon: 'camera', onPress: () => { busy.current = false; setStage({ kind: 'live' }); } }}
-          secondary={{ title: t('scan.done'), onPress: () => router.back() }}
+          primary={{ title: t('scan.addBasics'), onPress: () => { router.back(); router.push('/closet/starter' as Href); } }}
+          secondary={{ title: t('scan.viewSaved'), onPress: () => router.push(SCAN_INBOX_HREF as Href) }}
+          tertiary={{ title: t('scan.another'), icon: 'camera', onPress: () => { busy.current = false; setStage({ kind: 'live' }); } }}
         />
       ) : null}
     </View>
