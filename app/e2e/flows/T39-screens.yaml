@@ -32,7 +32,7 @@ name: T39 · setup, offer and Style profile screens
     visible: "About you"
     timeout: 90000
 - assertVisible: "Step 3 of 3"
-- assertVisible: "What should Kit call you\\? \\(optional\\)"
+- assertVisible: "What should Kit call you\\?"
 - assertVisible: "What’s your age range\\?"
 - assertVisible: "Under 18"
 - assertVisible: "18–21"
@@ -78,7 +78,7 @@ name: T39 · setup, offer and Style profile screens
     timeout: 90000
 - assertVisible: "Your age first, then I'll bring back your fits\\."
 - assertVisible: "What’s your age range\\?"
-- assertNotVisible: "What should Kit call you\\? \\(optional\\)"
+- assertNotVisible: "What should Kit call you\\?"
 - assertNotVisible: "Kit: .*"
 - assertNotVisible: "Step .* of .*"
 # #506: Restore asks the age only, so no Skip.

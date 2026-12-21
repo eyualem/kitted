@@ -138,8 +138,9 @@ export const KV_LOCAL: readonly string[] = [
   // themselves live in the profile.
   'aboutYou.offer',
   // About you's draft (his pick and the name as typed, T39), deleted when setup ends: it holds his age band and name,
-  // which never leave the phone (OS4.7). And when he tapped Later on Kit's first-check offer (OS5.3): this phone's.
-  'onboarding.about', 'firstCheckOffer.laterAt',
+  // which never leave the phone (OS4.7). And when he tapped Later on Kit's first-check offer (OS5.3): this phone's. And
+  // when he skipped the name and answered Kit's one-time ask (SY4.5): a nudge, like aboutYou.offer.
+  'onboarding.about', 'firstCheckOffer.laterAt', 'nameAsk.doneAt', 'nameAsk.skippedAt',
   // The style game's results draft (T113, SG8): this phone's setup in progress, deleted when setup ends.
   'onboarding.styleGame',
   // Card 1's swipe lesson was shown on this phone (T113, SG1.4, #503): a fresh install teaches it again.

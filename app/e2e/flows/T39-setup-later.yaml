@@ -27,7 +27,8 @@ name: T39 · Later on the offer
     visible: "About you"
     timeout: 10000
 - tapOn: "22–25"
-- tapOn: "Finish setup"
+# A blank name waits on Finish setup; Skip for now finishes without one (SY4.1).
+- tapOn: "Skip for now"
 - extendedWaitUntil:
     visible: "Check your first outfit.*"
     timeout: 15000

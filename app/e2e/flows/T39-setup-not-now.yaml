@@ -28,7 +28,8 @@ name: T39 · Not now on the agreement after the offer
     visible: "About you"
     timeout: 10000
 - tapOn: "22–25"
-- tapOn: "Finish setup"
+# A blank name waits on Finish setup; Skip for now finishes without one (SY4.1).
+- tapOn: "Skip for now"
 - extendedWaitUntil:
     visible: "Check your first outfit.*"
     timeout: 15000
@@ -40,7 +41,10 @@ name: T39 · Not now on the agreement after the offer
     visible: "Before your first fit check"
     timeout: 10000
 - assertNotVisible: "Take photo"
-- tapOn: "Not now"
+# The agreement's Not now, not Kit's name ask in the chat behind it (SY4.5).
+- tapOn:
+    text: "Not now"
+    below: "Before your first fit check"
 - extendedWaitUntil:
     visible: ".*Fit checks are off.*"
     timeout: 10000
@@ -59,7 +63,10 @@ name: T39 · Not now on the agreement after the offer
 - extendedWaitUntil:
     visible: "Before your first fit check"
     timeout: 10000
-- tapOn: "Not now"
+# The agreement's Not now, not Kit's name ask in the chat behind it (SY4.5).
+- tapOn:
+    text: "Not now"
+    below: "Before your first fit check"
 - extendedWaitUntil:
     visible: ".*Fit checks are off.*"
     timeout: 10000

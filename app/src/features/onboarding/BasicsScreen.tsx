@@ -1,10 +1,11 @@
-// OS4 · Age is required. An optional name follows the age list on first run only.
+// OS4 · Age is required. A name follows the age list on first run only: Finish setup waits for it, with Skip for now
+// under the button (SY4.5, the founder's "Nudge plus Kit asks", Dec 21); a skip has Kit ask once in Stylist.
 // Restore uses the same age check and continues to the account restore screen.
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KButton, KText, space, useTheme } from '@/design-system';
+import { KButton, KText, space, TextLink, useTheme } from '@/design-system';
 import { CONTROL_TEXT_MAX_SCALE, size } from '@/design-system/tokens';
 import { textStyles } from '@/design-system/typography';
 import { store } from '@/data/db';
@@ -13,8 +14,9 @@ import { newId } from '@/services/ids';
 import { sessionClock } from '@/state/session';
 import { setAgeBlocked, setOnboarded } from '@/state/appGate';
 import { parseRestoreParam, signOut } from '@/features/account/account';
-import { AGE_CHOICES, ageChoiceLabel, ageChoiceSpoken, ageChoiceTestID, EMPTY_ABOUT, finishSetup, NAME_MAX, saveAbout, type AboutDraft, type AgeChoice } from './aboutStep';
+import { AGE_CHOICES, ageChoiceLabel, ageChoiceSpoken, ageChoiceTestID, cleanName, EMPTY_ABOUT, finishSetup, NAME_MAX, saveAbout, type AboutDraft, type AgeChoice } from './aboutStep';
 import { loadDraft } from './basics';
+import { markNameSkipped } from './nameAskState';
 import { ChoiceList, type Choice } from './ChoiceList';
 import { OnboardingNav } from './OnboardingNav';
 
@@ -67,7 +69,7 @@ export function BasicsScreen() {
     void saveAbout(store, next).catch((e: unknown) => console.error('[about] draft save failed', e));
   };
 
-  const done = async () => {
+  const done = async (skipped = false) => {
     if (about.age === null || busy) return;
     if (about.age === 'under18') {
       // The block is for good (it outlives "Delete all my data"), so a mis-tap gets one chance to change (#276).
@@ -91,6 +93,8 @@ export function BasicsScreen() {
     setBusy(true);
     try {
       await finishSetup(store, sessionClock.nowMs(), newId);
+      // SY4.5: only a skip lets Kit ask for the name once in Stylist.
+      if (skipped) await markNameSkipped(store, sessionClock.nowMs());
       await setOnboarded(true);
       // The gate swaps the onboarding stack for the tabs; "/" sends him through it to Stylist.
       router.replace('/');
@@ -104,7 +108,9 @@ export function BasicsScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(restoring ? '/onboarding/welcome' : '/onboarding/looks'));
   const none = about.age === null;
-  const hint = none ? t(isRestore ? 'onb.restore.hint' : 'onb.about.hint') : null;
+  // An adult range with a blank name: the button waits for a name, and Skip for now finishes without one.
+  const needsName = !isRestore && !none && about.age !== 'under18' && cleanName(about.name) === null;
+  const hint = none ? t(isRestore ? 'onb.restore.hint' : 'onb.about.hint') : needsName ? t('onb.about.nameHint') : null;
   const action = about.age === 'under18' ? 'onb.about.review' : isRestore ? 'onb.basics.cta' : 'onb.about.finish';
 
   return (
@@ -116,7 +122,7 @@ export function BasicsScreen() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         onLayout={() => {
-          // The optional field is the last item. Keep it above the resized dock while typing.
+          // The name field is the last item. Keep it above the resized dock while typing.
           if (keyboard) scroll.current?.scrollToEnd({ animated: false });
         }}
       >
@@ -171,11 +177,16 @@ export function BasicsScreen() {
         <View testID="about-continue">
           <KButton
             title={t(action)}
-            disabled={none || busy}
+            disabled={none || needsName || busy}
             accessibilityHint={hint ?? undefined}
             onPress={() => void done()}
           />
         </View>
+        {needsName ? (
+          <View testID="about-skip-name" style={styles.skip}>
+            <TextLink title={t('onb.about.skipName')} color="ink2" onPress={() => void done(true)} />
+          </View>
+        ) : null}
       </View>
     </KeyboardAvoidingView>
   );
@@ -191,5 +202,6 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 22, borderCurve: 'continuous', minHeight: size.hit, paddingHorizontal: space.l, paddingVertical: space.s, fontSize: textStyles.body.fontSize },
   footnote: { marginBottom: space.m },
   center: { textAlign: 'center' },
+  skip: { alignItems: 'center' },
   dock: { paddingHorizontal: space.gutter, paddingTop: space.s, gap: space.s },
 });

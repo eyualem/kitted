@@ -2,7 +2,7 @@
 # game, specs/style-game.md). At most 17 taps with 3 Yes answers. No tutorial tap.
 # The game advances through eight cards and up to three comparisons. No bubble on
 # Looks or About you, no agreement screen in setup, no sign-in and no paywall on the way, and the camera never opens on
-# its own. Leave the optional name blank for the direct path. Taps on the game are by testID: the deal is random on a fresh
+# its own. Leave the name blank and Skip for now for the direct path (SY4.1). Taps on the game are by testID: the deal is random on a fresh
 # install, so nothing here depends on which look is on a card.
 # Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test -e PORT=8082 app/e2e/flows/T39-setup-fresh.yaml
 # (PORT defaults to 8081). No demo arguments. The camera reads the saved agreement. The development
@@ -88,7 +88,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
     visible: "About you"
     timeout: 10000
 - assertVisible: "Step 3 of 3"
-- assertVisible: "What should Kit call you\\? \\(optional\\)"
+- assertVisible: "What should Kit call you\\?"
 - assertVisible: "What’s your age range\\?"
 - assertNotVisible: "Kit: .*"
 - assertNotVisible: ".*Good pick.*"
@@ -107,8 +107,12 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 
+- assertVisible:
+    text: "Finish setup"
+    enabled: false
+- assertVisible: "Add your first name, or skip for now\\."
 # Tap 15.
-- tapOn: "Finish setup"
+- tapOn: "Skip for now"
 - extendedWaitUntil:
     visible: "Check your first outfit.*"
     timeout: 15000

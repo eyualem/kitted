@@ -37,7 +37,8 @@ const RESULTS_TITLE = "Here's your style";
 /** Seed 42; he says Me to Streetwear, Vintage sport, Outdoor and Workwear and prefers them in that order. */
 const SV = ['streetwear', 'vintage_sport', 'outdoor', 'workwear'];
 const ABOUT_TITLE = 'About you';
-const NAME_Q = 'What should Kit call you? (optional)';
+const NAME_Q = 'What should Kit call you?';
+const NAME_HINT = 'Add your first name, or skip for now.';
 const NAME_PLACEHOLDER = 'First name';
 const AGE_Q = 'What’s your age range?';
 const FOOTNOTE = 'Kitted is for ages 18 and up. Your age range stays on this phone and never affects your score.';
@@ -63,6 +64,8 @@ const LOOKS_AX = [{ scheme: 'light' as const, ax: false }, { scheme: 'dark' as c
 const isDisabled = (n: Node) => (n.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true || n.props['aria-disabled'] === true;
 const isSelected = (n: Node) => (n.props.accessibilityState as { selected?: boolean } | undefined)?.selected === true || n.props['aria-selected'] === true;
 const continueBtn = () => within(getId('about-continue') as never).getByRole('button') as unknown as Node;
+// SY4.5: Skip for now, under Finish setup while an adult range waits for a name.
+const skipBtn = () => within(getId('about-skip-name') as never).getByRole('button') as unknown as Node;
 const rowLabel = (id: string, label: string) => getId(id).queryAll((x) => x.type === 'Text' && textOf(x) === label)[0]!;
 const bubbles = () => [(StylistMessage as unknown as jest.Mock).mock.calls.length, (UserBubble as unknown as jest.Mock).mock.calls.length, screen.queryAllByTestId('mock-stylist-message').length, screen.queryAllByTestId('mock-user-bubble').length];
 const pushes = () => (router.push as jest.Mock).mock.calls.map((c) => (typeof c[0] === 'string' ? c[0] : String((c[0] as { pathname?: string }).pathname)));
@@ -312,8 +315,9 @@ describe('OS4.1 · About you', () => {
     expect(ROWS.filter((x) => byId(`${x.id}-check`)).map((x) => x.id)).toEqual(['age-22-25']);
     expect(rowLabel('age-22-25', '22–25').props.weight).toBe('600');
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
-    expect(byId('about-hint')).toBeNull();
-    expect([isDisabled(continueBtn()), continueBtn().props.accessibilityHint]).toEqual([false, undefined]);
+    // SY4.1: an adult range with a blank name waits for a name, with Skip for now under the button.
+    expect([textAt('about-hint'), isDisabled(continueBtn()), continueBtn().props.accessibilityHint]).toEqual([NAME_HINT, true, NAME_HINT]);
+    expect([textOf(skipBtn()), skipBtn().props.accessibilityLabel]).toEqual(['Skip for now', 'Skip for now']);
     expect(byId('about-skip')).toBeNull();
     expect(await kvJson('onboarding.about')).toEqual({ age: '22-25', name: '' });
     // Nothing saved to the profile before Continue.
@@ -327,12 +331,12 @@ describe('OS4.1 · About you', () => {
     expect(await kvJson('onboarding.about')).toEqual({ age: '26-30', name: '' });
     expect(await profile()).toBeNull();
 
-    // Editing or clearing the optional name never changes eligibility.
+    // A name turns Finish setup on and hides Skip for now; spaces only count as blank again (SY4.1, SY4.2).
     await typeIn(getId('about-name-input'), 'Alex');
-    expect([byId('about-hint'), byId('about-skip')]).toEqual([null, null]);
+    expect([byId('about-hint'), byId('about-skip-name')]).toEqual([null, null]);
     expect([isDisabled(continueBtn()), continueBtn().props.accessibilityHint]).toEqual([false, undefined]);
     await typeIn(getId('about-name-input'), '   ');
-    expect([byId('about-hint'), isDisabled(continueBtn()), byId('about-skip')]).toEqual([null, false, null]);
+    expect([textAt('about-hint'), isDisabled(continueBtn()), byId('about-skip-name') !== null]).toEqual([NAME_HINT, true, true]);
     expect(await profile()).toBeNull();
   });
 
@@ -412,7 +416,7 @@ describe('OS4.1 · About you', () => {
 
 // ── OS4.2 · the name is optional, trimmed and cut ─────────────────────────────────────────────────────────────────
 describe('OS4.2 · the name', () => {
-  it('OS4.2 · a blank name can finish setup; a name is saved trimmed and cut', async () => {
+  it('OS4.2 · a blank name finishes setup through Skip for now; a name is saved trimmed and cut', async () => {
     const cases: { typed: string | null; name: string | null }[] = [
       { typed: null, name: null },
       { typed: '  Alex ', name: 'Alex' },
@@ -427,11 +431,15 @@ describe('OS4.2 · the name', () => {
       expect(getId('about-name-input').props.maxLength).toBe(30);
       if (c.typed !== null) await typeIn(getId('about-name-input'), c.typed);
       await press(getId('age-22-25'));
-      expect([c.typed, isDisabled(continueBtn()), byId('about-skip')]).toEqual([c.typed, false, null]);
+      // A blank name finishes through Skip for now (SY4.1); a name through Finish setup.
+      const blank = c.name === null;
+      expect([c.typed, isDisabled(continueBtn()), byId('about-skip-name') !== null]).toEqual([c.typed, blank, blank]);
       expect([c.typed, await profile()]).toEqual([c.typed, null]);
-      await press(continueBtn());
+      await press(blank ? skipBtn() : continueBtn());
       const p = await profile();
       expect([c.typed, p?.name, p?.ageBand]).toEqual([c.typed, c.name, '22-25']);
+      // Only Skip for now marks the skip; a name through Finish setup never starts Kit's ask.
+      expect([c.typed, (await mockT39.store.getKv('nameAsk.skippedAt')) !== null]).toEqual([c.typed, blank]);
       expect(router.replace).toHaveBeenCalledWith('/');
       await r.unmount();
     }
@@ -664,7 +672,7 @@ describe('F1.2 · the age question', () => {
 
 // ── SY4.1 · the name follows age and is optional ──────────────────────────────────────────────────────────────────
 describe('SY4.1 · the name field', () => {
-  it('SY4.1 · the name follows age and is optional', async () => {
+  it('SY4.1 · the name follows age and is skippable', async () => {
     await drafts();
     let r = await mount(<BasicsScreen />);
     const order = idsInOrder();
@@ -676,11 +684,15 @@ describe('SY4.1 · the name field', () => {
       .toEqual({ textContentType: 'givenName', autoComplete: 'given-name', autoCapitalize: 'words' });
     expect(everyString().filter((x) => /\bSkip\b/.test(x))).toEqual([]);
     await press(getId('age-18-21'));
-    expect(isDisabled(continueBtn())).toBe(false);
+    expect(isDisabled(continueBtn())).toBe(true);
     await press(continueBtn());
+    expect(router.replace).not.toHaveBeenCalled();
+    await press(skipBtn());
     await advance(5000);
     expect(router.replace).toHaveBeenCalledWith('/');
     expect([(await profile())?.name, (await profile())?.ageBand]).toEqual([null, '18-21']);
+    // SY4.5: the skip lets Kit ask once in Stylist.
+    expect(await mockT39.store.getKv('nameAsk.skippedAt')).not.toBeNull();
     await r.unmount();
 
     // No name field on Restore.
@@ -692,7 +704,7 @@ describe('SY4.1 · the name field', () => {
     // Restore asks the age only: no Skip, no name hint; an age turns Continue on.
     expect([byId('about-skip'), textAt('about-hint')]).toEqual([null, 'Choose your age range to continue.']);
     await press(getId('age-22-25'));
-    expect([isDisabled(continueBtn()), byId('about-hint')]).toEqual([false, null]);
+    expect([isDisabled(continueBtn()), byId('about-hint'), byId('about-skip-name')]).toEqual([false, null, null]);
     // The same age list as setup, and no height, build or fit (BY1's "one layout in both paths").
     expect(ROWS.map((x) => [x.id, getId(x.id).props.accessibilityRole, textOf(getId(x.id))])).toEqual(ROWS.map((x) => [x.id, 'radio', x.label]));
     expect(everyString().filter((x) => NOT_ASKED.test(x))).toEqual([]);
