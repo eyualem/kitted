@@ -9,6 +9,7 @@ import { store } from '@/data/db';
 import { useLive } from '@/data/useLive';
 import { fitCheck, quota } from '@/features/fitcheck/session';
 import { limitCardContent } from './content';
+import { confirmDeleteHeld } from './deleteHeld';
 
 export function LimitCard({ checkId, readOnly = false }: { checkId: string; readOnly?: boolean }) {
   const row = useLive(['fitChecks'], () => store.fitChecks.get(checkId), [checkId], checkId);
@@ -17,12 +18,12 @@ export function LimitCard({ checkId, readOnly = false }: { checkId: string; read
   const c = limitCardContent(row, snap);
   if (!c) return null;
   const actions = readOnly ? [] : c.state === 'limit'
-    ? [{ name: 'save', label: c.save ?? '' }, ...(c.tryPro ? [{ name: 'pro', label: c.tryPro }] : [])]
+    ? [{ name: 'save', label: c.save ?? '' }, { name: 'drop', label: c.discard ?? '' }, ...(c.tryPro ? [{ name: 'pro', label: c.tryPro }] : [])]
     : [{ name: 'drop', label: c.dontScore ?? '' }];
   const go = {
     save: () => void fitCheck.saveHeld(checkId),
     pro: () => router.push('/paywall?from=limit'),
-    drop: () => void fitCheck.dropHeld(checkId),
+    drop: () => confirmDeleteHeld(checkId),
   };
   return (
     <View testID={c.state === 'limit' ? 'limit-card' : 'held-card'}>
@@ -51,6 +52,11 @@ export function LimitCard({ checkId, readOnly = false }: { checkId: string; read
                   <KButton title={c.tryPro} kind="secondary" size="large" fullWidth onPress={go.pro} />
                 </View>
               ) : null}
+              <TextLinkRow>
+                <View testID="limit-card-discard">
+                  <TextLink title={c.discard ?? ''} color="ink2" compact onPress={go.drop} />
+                </View>
+              </TextLinkRow>
             </View>
           ) : (
             <TextLinkRow>

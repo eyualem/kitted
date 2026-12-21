@@ -122,10 +122,12 @@ describe('the Limit card (§6.1)', () => {
       expect(ms.map((m) => [m.role, m.kind, m.cardType])).toEqual([['user', 'photo', null], ['stylist', 'card', 'held']]);
       const row = (await env.store.fitChecks.get(id))!;
       const c = limitCardContent(row, await env.quota.snapshot(), { paywallBuilt: false })!;
-      expect([c.state, c.tag, c.tagRight, c.title]).toEqual(['limit', 'Daily limit', 'Resets at 4 am', "That's today's free check."]);
+      expect([c.state, c.tag, c.tagRight, c.title]).toEqual(['limit', 'Daily limit', 'Resets at 4 am', "You've used today's check."]);
       expect(c.body).toBe(t('limit.body', { n: 5 }));
-      expect(c.body).toBe("I'll save this photo and score it when you open Kitted after 4 am. Questions still work tonight: 5 left.");
-      expect(c.save).toBe('Save for tomorrow');
+      expect(c.body).toBe('Save this photo on this phone and decide tomorrow? Questions still work tonight: 5 left.');
+      // The promise never says it will score by itself.
+      expect(c.body).not.toMatch(/I'll score|score it/i);
+      expect([c.save, c.discard]).toEqual(['Save for later', 'Discard photo']);
       expect(c.tryPro).toBeNull();
     }
   });
@@ -139,7 +141,7 @@ describe('the Limit card (§6.1)', () => {
     await env.store.usage.put({ ...u, questions: 5 });
     const row = (await env.store.fitChecks.get(id))!;
     const s = await env.quota.snapshot();
-    expect(limitCardContent(row, s, { paywallBuilt: false })!.body).toBe("I'll save this photo and score it when you open Kitted after 4 am.");
+    expect(limitCardContent(row, s, { paywallBuilt: false })!.body).toBe('Save this photo on this phone and decide tomorrow?');
     expect(limitCardContent(row, s, { paywallBuilt: true })!.tryPro).toBe('Try Pro · 1 week free'); // 1 week since #285
     expect(limitCardContent(row, s, { paywallBuilt: true, trialUsed: true })!.tryPro).toBe('Try Pro');
     // The app's default follows the PAYWALL_BUILT switch.
@@ -174,9 +176,9 @@ describe('the Limit card (§6.1)', () => {
     const row = (await env.store.fitChecks.get(id))!;
     expect(row.status).toBe('held');
     const c = limitCardContent(row, await env.quota.snapshot(), { paywallBuilt: false })!;
-    expect([c.state, c.tag, c.tagRight]).toEqual(['saved', 'Waiting to score', 'After 4 am']);
-    expect(c.body).toBe("Saved. I'll score it when you open Kitted after 4 am. It uses tomorrow's free check.");
-    expect(c.dontScore).toBe("Don't score it");
+    expect([c.state, c.tag, c.tagRight]).toEqual(['saved', 'Saved on this phone', 'After 4 a.m.']);
+    expect(c.body).toBe("Saved on this phone. After 4 a.m., we'll ask before scoring. Nothing has been sent for scoring.");
+    expect(c.dontScore).toBe('Delete saved photo');
     expect([c.save, c.tryPro, c.title]).toEqual([null, null, null]);
     // The same card in the thread (it changes in place, never a second card).
     expect((await cardsFor(env, id)).filter((m) => m.kind === 'card')).toHaveLength(1);
@@ -232,8 +234,56 @@ describe('the Limit card (§6.1)', () => {
     const ready = await readyFor(env, id);
     expect(ready).toHaveLength(1);
     expect(dayKey(ready[0]!.createdAt, env.clock.offset)).toBe(dayKey(env.clock.nowMs(), env.clock.offset));
-    const c = heldReadyContent((await env.store.fitChecks.get(id))!)!;
-    expect([c.text, c.score, c.notThis]).toEqual(["Ready to score last night's photo?", 'Score it', 'Not this one']);
+    const c = heldReadyContent((await env.store.fitChecks.get(id))!, { zone: env.clock.offset })!;
+    // It names the photo by the day it was taken (October 22), and deleting and deferring are separate actions.
+    expect([c.text, c.more, c.score, c.later, c.delete]).toEqual(["Use today's check on your photo from October 22?", null, 'Score this photo', 'Later', 'Delete saved photo']);
+  });
+
+  test('L5″: an older photo is named by its own date, never "last night"; other saved photos are counted', async () => {
+    const env = await setup();
+    await spendToday(env);
+    const id = await holdAt(env, NIGHT);
+    await env.svc.saveHeld(id);
+    env.clock.set(at('2026-10-27T07:30:00'));
+    await env.svc.onAppOpen();
+    const row = (await env.store.fitChecks.get(id))!;
+    const c = heldReadyContent(row, { zone: env.clock.offset, others: 2 })!;
+    expect(c.text).toBe("Use today's check on your photo from October 22?");
+    expect(c.text).not.toMatch(/last night/i);
+    expect(c.more).toBe('2 more saved photos are waiting after this one.');
+    expect(heldReadyContent(row, { zone: env.clock.offset, others: 1 })!.more).toBe('1 more saved photo is waiting after this one.');
+  });
+
+  test('L5‴: "Later" hides the question and keeps the photo unsent; it is asked again after the next 4 a.m., never scored on its own', async () => {
+    const env = await setup({ prep: filePrep(tmp) });
+    await spendToday(env);
+    const id = await holdAt(env, NIGHT, { photoUri: 'file:///tmp/kitted-capture-6.jpg' });
+    const kept = (await env.store.fitChecks.get(id))!.photoFile!;
+    await env.svc.saveHeld(id);
+    env.clock.set(at('2026-10-23T07:30:00'));
+    await env.svc.onAppOpen();
+    const before = fullReads(env);
+    expect(heldReadyContent((await env.store.fitChecks.get(id))!, { zone: env.clock.offset })).not.toBeNull();
+    env.clock.set(at('2026-10-23T07:31:00'));
+    expect(await env.svc.deferHeld(id)).toBe(true);
+    const deferred = (await env.store.fitChecks.get(id))!;
+    expect(heldReadyContent(deferred, { zone: env.clock.offset })).toBeNull();
+    // Still held, the file is still there, nothing read, sent or counted, and returning today doesn't ask again.
+    expect(deferred.status).toBe('held');
+    expect(fs.existsSync(kept)).toBe(true);
+    env.clock.set(at('2026-10-23T09:00:00'));
+    await env.svc.onAppOpen();
+    expect(heldReadyContent((await env.store.fitChecks.get(id))!, { zone: env.clock.offset })).toBeNull();
+    expect(await readyFor(env, id)).toHaveLength(1);
+    // The next day it is asked about again, with the original date, in the same one message.
+    env.clock.set(at('2026-10-24T07:30:00'));
+    await env.svc.onAppOpen();
+    const again = (await env.store.fitChecks.get(id))!;
+    expect(heldReadyContent(again, { zone: env.clock.offset })!.text).toBe("Use today's check on your photo from October 22?");
+    expect(await readyFor(env, id)).toHaveLength(1);
+    expect(fullReads(env)).toBe(before);
+    expect((await usageOn(env, env.clock.nowMs())).checks).toBe(0);
+    expect(await env.svc.deferHeld('missing')).toBe(false);
   });
 
   test('L5′: "Score it" scores that photo exactly once, on that day\'s free check', async () => {
@@ -281,7 +331,7 @@ describe('the Limit card (§6.1)', () => {
     expect(await readyFor(env, b)).toHaveLength(0);
   });
 
-  test('L5′: "Not this one" deletes the photo and its files (it was never sent)', async () => {
+  test('L5′: "Delete saved photo" deletes the photo and its files (it was never sent)', async () => {
     const env = await setup({ prep: filePrep(tmp) });
     await spendToday(env);
     const id = await holdAt(env, NIGHT, { photoUri: 'file:///tmp/kitted-capture-5.jpg' });

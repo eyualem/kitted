@@ -203,7 +203,7 @@ export interface CheckDetails {
    *  card shows S17h); ignoring the card holds it all the same. `takenAt`: when he took it, kept once it's scored on a
    *  later day (the row then moves to that day). `offeredAt`: when "Ready to score last night's photo?" was posted
    *  (S17h; once per photo, nothing is sent until "Score it"). */
-  held?: { saved: boolean; takenAt: number; offeredAt?: number; scoredAt?: number };
+  held?: { saved: boolean; takenAt: number; offeredAt?: number; /** "Later" on the ready question: hides it until the next day's offer. */ deferredAt?: number; scoredAt?: number };
 }
 
 /** Look U's answer (extraction-test/schema_look_u.json), every field checked against its enum. */
