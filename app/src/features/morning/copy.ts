@@ -157,7 +157,7 @@ export function checkedTag(row: Pick<DailyIdeaRow, 'slot' | 'outfitId' | 'occasi
   return `${whenOf(row.slot)} · ${checkedOccasion(row, check)}`;
 }
 
-/** The collapsed card's title: "You wore my pick", "You went with your own" (only after a suggestion), else
+/** The collapsed card's title: "You wore my pick", "You wore your own outfit" (only after a suggestion), else
  *  "Today's fit" / "Tonight's fit" (F6.2). */
 export function checkedTitle(row: Pick<DailyIdeaRow, 'slot' | 'outfitId'>, worePick: boolean): string {
   if (worePick) return t('idea.went.pick');

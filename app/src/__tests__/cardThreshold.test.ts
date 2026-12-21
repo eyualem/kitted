@@ -411,8 +411,8 @@ describe("F6.2 · the card's words", () => {
   it('F6.2 · the checked title', () => {
     expect(checkedTitle({ slot: 'day', outfitId: null }, false)).toBe("Today's fit");
     expect(checkedTitle({ slot: 'evening', outfitId: null }, false)).toBe("Tonight's fit");
-    expect(checkedTitle({ slot: 'day', outfitId: 'O-1' }, false)).toBe('You went with your own');
-    expect(checkedTitle({ slot: 'evening', outfitId: 'O-1' }, false)).toBe('You went with your own');
+    expect(checkedTitle({ slot: 'day', outfitId: 'O-1' }, false)).toBe('You wore your own outfit');
+    expect(checkedTitle({ slot: 'evening', outfitId: 'O-1' }, false)).toBe('You wore your own outfit');
     expect(checkedTitle({ slot: 'evening', outfitId: 'O-1' }, true)).toBe('You wore my pick');
     expect(checkedTitle({ slot: 'day', outfitId: 'O-1' }, true)).toBe('You wore my pick');
     expect(t('idea.went.today' as StringKey)).toBe("Today's fit");

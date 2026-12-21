@@ -13,7 +13,7 @@ import { composerState } from '@/features/stylist/composerState';
 import { t } from '@/i18n/en';
 import { manualClock } from '@/services/clock';
 import { counterIds } from '@/services/ids';
-import { createQuota, LIMITS, stylistSubtitle } from '@/services/quota';
+import { createQuota, LIMITS, stylistSubtitle, subtitleText } from '@/services/quota';
 
 const at = (iso: string) => Date.parse(iso);
 const NOW = at('2026-10-22T12:30:00-04:00');
@@ -287,18 +287,22 @@ describe('the seed loads the counter as payload.counts', () => {
   });
 });
 
-describe('questions left in the subtitle (02 S25)', () => {
-  it('shows at 3 or fewer left, otherwise the check line; a held photo first', async () => {
+describe('questions left in the subtitle (02 S25; the founder, Dec 21: after the check line, never instead of it)', () => {
+  it('the check line always; questions follow it at 3 or fewer left', async () => {
     const s = await setup();
     expect(stylistSubtitle(await s.quota.snapshot())).toEqual({ key: 'stylist.quota.free' });
     await s.quota.consumeQuestion();
     expect(stylistSubtitle(await s.quota.snapshot())).toEqual({ key: 'stylist.quota.free' });
     await s.quota.consumeQuestion();
-    expect(stylistSubtitle(await s.quota.snapshot())).toEqual({ key: 'stylist.quota.questions', n: 3 });
+    expect(stylistSubtitle(await s.quota.snapshot())).toEqual({ key: 'stylist.quota.free', also: { key: 'stylist.quota.questionsShort', n: 3 } });
+    expect(subtitleText(stylistSubtitle(await s.quota.snapshot())!)).toBe('1 free check today · 3 questions left');
     expect(t('stylist.quota.questions', { n: 3 })).toBe('3 questions left today');
     expect(t('stylist.quota.questions', { n: 1 })).toBe('1 question left today');
-    for (let i = 0; i < 3; i++) await s.quota.consumeQuestion();
-    expect(stylistSubtitle(await s.quota.snapshot())).toEqual({ key: 'stylist.quota.questions', n: 0 });
+    await s.quota.consumeQuestion();
+    await s.quota.consumeQuestion();
+    expect(subtitleText(stylistSubtitle(await s.quota.snapshot())!)).toBe('1 free check today · 1 question left');
+    await s.quota.consumeQuestion();
+    expect(stylistSubtitle(await s.quota.snapshot())).toEqual({ key: 'stylist.quota.free', also: { key: 'stylist.quota.questionsShort', n: 0 } });
     expect(await s.quota.canAskQuestion()).toBe(false);
   });
   it('Pro sees nothing until 3 of 50 are left', async () => {

@@ -22,6 +22,13 @@ const plurals: Partial<Record<keyof typeof enGenerated, { one: string }>> = {
  * VoiceOver labels. All are "N" (new); listed in handoff/DECISIONS-LOG.md for the founder.
  */
 const addedInBuild = {
+  // The card's tagline (the founder, Dec 21, HCI review): "Full" was our word for a whole-outfit photo; a check says
+  // only "Partial" when a piece is missing. Overrides 02's "Fit check · Full" / "Re-check · Full".
+  'card.tag.full': 'Fit check',
+  'card.tag.recheck': 'Re-check',
+  // After the check line, once 3 or fewer are left (the founder, Dec 21): "1 free check today · 3 questions left".
+  'stylist.quota.questionsShort': '{n} questions left',
+  'stylist.quota.questionsShortOne': '1 question left',
   // Closet's To confirm, one card at a time (specs/closet-beta.md CB2): the tag line's place, and VoiceOver's first words.
   'closet.confirm.count': '{n} of {total}',
   'closet.confirm.a11y.question': 'Question {n} of {total}.',
@@ -366,7 +373,7 @@ const addedInBuild = {
   'own.dressedSub': 'See how it fits on you',
   'own.limit': 'Your free check resets tomorrow',
   'own.a11yHint': 'Opens the camera',
-  'idea.went.own': 'You went with your own',
+  'idea.went.own': 'You wore your own outfit', // the founder, Dec 21 (HCI review): read as unfinished
   'idea.went.pick': 'You wore my pick',
   // A checked card that suggested no outfit (F6.2, T55): his own fit, no "your own" to set against a pick.
   'idea.went.today': "Today's fit",

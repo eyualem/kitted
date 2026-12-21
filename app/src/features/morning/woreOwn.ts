@@ -1,6 +1,6 @@
 // "Wear this", then a fit check in something else (founder, Oct 22, #369). Wear this logs the card's outfit for the day
 // before he's dressed; a fit check afterwards shows what he really put on. When the check isn't the pick, the check is
-// what he wore: the card says "You went with your own", and the pick's pieces don't count as worn in the card's and
+// what he wore: the card says "You wore your own outfit", and the pick's pieces don't count as worn in the card's and
 // Kit's history. Read at display and pick time from the rows as they are, so nothing stored changes and Undo still works.
 import type { ClosetItemRow, FitCheckRow, IdeaSlot, WearLogRow } from '@/data/types';
 import { wornChecks } from '@/features/fitcheck/tryOn';
@@ -26,7 +26,7 @@ function rootOf(closet: readonly Merged[]): (id: string) => string {
 
 /** The check shows the pick: at least PICK_SHARE of the pick's pieces are in it. An unknown pick (no pieces) passes, and
  *  so does a check whose pieces aren't in yet (the closet call fills them in after the card shows), so the card never
- *  says "You went with your own" and then takes it back. */
+ *  says "You wore your own outfit" and then takes it back. */
 export function woreThePick(pickItems: readonly string[], checkItems: readonly string[], closet: readonly Merged[]): boolean {
   if (pickItems.length === 0 || checkItems.length === 0) return true;
   const root = rootOf(closet);

@@ -458,7 +458,7 @@ export function createMorningService(deps: MorningDeps) {
     const first = await store.dailyIdeas.get(ideaId(day, slot));
     if (!first || first.state === 'stayingIn' || first.fitCheckId) return false;
     // Checked (derived): a scored first check in its window. A card that suggested nothing would otherwise gain an
-    // outfit here, and its "Today's fit" would turn into "You went with your own" for a pick he never saw (T55).
+    // outfit here, and its "Today's fit" would turn into "You wore your own outfit" for a pick he never saw (T55).
     const checks = await store.fitChecks.all();
     if (checks.some((c) => !c.parentId && c.status === 'scored' && checkInSlot(c, first, zone))) return false;
     // A piece on it he corrected, removed or merged away first (§26), then the weather, on the card as it is now.

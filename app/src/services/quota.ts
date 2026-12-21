@@ -89,14 +89,22 @@ export const QUESTIONS_SHOWN_AT = 3;
 
 export const questionsLeft = (s: Pick<QuotaSnapshot, 'questionsUsed' | 'questionLimit'>): number => Math.max(0, s.questionLimit - s.questionsUsed);
 
-/** The Stylist subtitle with its one argument: a photo waiting to score first (it's his), then "{n} questions left
- *  today" once 3 or fewer are left (07 §6.2), else the check line. One line: the nav title has room for one. */
-export function stylistSubtitle(s: QuotaSnapshot): { key: StringKey; n?: number } | null {
-  if (!s.pro && s.heldCount > 0) return { key: 'stylist.quota.held' };
+/** The Stylist subtitle: a photo waiting to score first (it's his), else the check line (02 D12). Once 3 or fewer
+ *  questions are left today (07 §6.2) they're added after the check line, `also`, instead of replacing it: the line
+ *  under "Stylist" always says the same kind of thing first (the founder, Dec 21, HCI review: it used to switch
+ *  between checks and questions). With no check line (Pro, the beta) the questions stand alone, as before. */
+export function stylistSubtitle(s: QuotaSnapshot): { key: StringKey; n?: number; also?: { key: StringKey; n: number } } | null {
   const left = questionsLeft(s);
-  if (left <= QUESTIONS_SHOWN_AT) return { key: 'stylist.quota.questions', n: left };
-  const line = quotaLine(s);
-  return line ? { key: line } : null;
+  const low = left <= QUESTIONS_SHOWN_AT;
+  const line = !s.pro && s.heldCount > 0 ? 'stylist.quota.held' : quotaLine(s);
+  if (!line) return low ? { key: 'stylist.quota.questions', n: left } : null;
+  return low ? { key: line, also: { key: left === 1 ? 'stylist.quota.questionsShortOne' : 'stylist.quota.questionsShort', n: left } } : { key: line };
+}
+
+/** The subtitle as one string: "1 free check today · 3 questions left". */
+export function subtitleText(sub: NonNullable<ReturnType<typeof stylistSubtitle>>): string {
+  const main = t(sub.key, sub.n !== undefined ? { n: sub.n } : undefined);
+  return sub.also ? `${main} · ${t(sub.also.key, { n: sub.also.n })}` : main;
 }
 
 export interface QuotaDeps {
