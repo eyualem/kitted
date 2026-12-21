@@ -16,7 +16,7 @@ import { getAgeBlocked, setAgeBlocked } from '@/data/secure';
 import type { ProfileRow } from '@/data/types';
 import OnboardingConsent from '@/app/onboarding/consent';
 import { looksReply } from '@/features/onboarding/basics';
-import { BasicsScreen, FOCUS_AFTER_PUSH_MS } from '@/features/onboarding/BasicsScreen';
+import { BasicsScreen } from '@/features/onboarding/BasicsScreen';
 import { ConsentScreen } from '@/features/onboarding/ConsentScreen';
 import { ExampleCheckScreen } from '@/features/onboarding/ExampleCheckScreen';
 import { picksToStyles } from '@/features/onboarding/looks';
@@ -37,18 +37,15 @@ const RESULTS_TITLE = "Here's your style";
 /** Seed 42; he says Me to Streetwear, Vintage sport, Outdoor and Workwear and prefers them in that order. */
 const SV = ['streetwear', 'vintage_sport', 'outdoor', 'workwear'];
 const ABOUT_TITLE = 'About you';
-const NAME_Q = 'What should Kit call you?';
-const NAME_PLACEHOLDER = 'First name'; // #506 (was "First name (optional)")
-const NAME_HINT = 'Add your first name to go on.'; // #506
-const SKIP = 'Skip'; // #506
-const SKIP_HINT = 'Goes on without a name.'; // #506
-const AGE_Q = 'How old are you?';
-const FOOTNOTE = 'Stays on your phone. It never changes your score.';
-const HINT = 'Pick your age to go on.';
+const NAME_Q = 'What should Kit call you? (optional)';
+const NAME_PLACEHOLDER = 'First name';
+const AGE_Q = 'What’s your age range?';
+const FOOTNOTE = 'Kitted is for ages 18 and up. Your age range stays on this phone and never affects your score.';
+const HINT = 'Choose your age range to finish setup.';
 const RESTORE_TITLE = 'Welcome back';
 const RESTORE_LINE = "Your age first, then I'll bring back your fits.";
 const OLD_RESTORE = "Welcome back. Your birth year first, then I'll bring back your fits.";
-const INTRO = "Before I score a photo, here's what happens to it.";
+const INTRO = "Opening the camera sends nothing. You’ll review the photo before you send it.";
 const ROWS = [
   { id: 'age-under18', label: 'Under 18', value: 'under18' },
   { id: 'age-18-21', label: '18–21', value: '18-21' },
@@ -66,7 +63,6 @@ const LOOKS_AX = [{ scheme: 'light' as const, ax: false }, { scheme: 'dark' as c
 const isDisabled = (n: Node) => (n.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true || n.props['aria-disabled'] === true;
 const isSelected = (n: Node) => (n.props.accessibilityState as { selected?: boolean } | undefined)?.selected === true || n.props['aria-selected'] === true;
 const continueBtn = () => within(getId('about-continue') as never).getByRole('button') as unknown as Node;
-const skipBtn = () => within(getId('about-skip') as never).getByRole('button') as unknown as Node;
 const rowLabel = (id: string, label: string) => getId(id).queryAll((x) => x.type === 'Text' && textOf(x) === label)[0]!;
 const bubbles = () => [(StylistMessage as unknown as jest.Mock).mock.calls.length, (UserBubble as unknown as jest.Mock).mock.calls.length, screen.queryAllByTestId('mock-stylist-message').length, screen.queryAllByTestId('mock-user-bubble').length];
 const pushes = () => (router.push as jest.Mock).mock.calls.map((c) => (typeof c[0] === 'string' ? c[0] : String((c[0] as { pathname?: string }).pathname)));
@@ -107,10 +103,10 @@ describe('OS3.1 · setup screens are plain', () => {
         // Looks (the style game): card 1, then Here's your style.
         jest.clearAllMocks();
         endStyleGame();
-        // A fresh install: card 1 with its teaching overlay (SG1.4) must be plain too.
+        // A fresh install: card 1 without a teaching overlay (SG1.4) must be plain too.
         await setUpGame(mockT39.store, { seed: 42, me: [], cards: 0, taught: false });
         let r = await mount(<StyleGameScreen />);
-        expect(screen.getAllByText(TEACH)).toHaveLength(1);
+        expect(screen.queryAllByText(TEACH)).toHaveLength(0);
         expect([tag, 'looks', bubbles()]).toEqual([tag, 'looks', [0, 0, 0, 0]]);
         expectNoBubbleWords({ looksScreen: true });
         expect(textAt('game-title')).toBe(GAME_TITLE);
@@ -173,6 +169,12 @@ describe('OS3.1 · setup screens are plain', () => {
       const r = await mount(<ConsentScreen mode={mode} />);
       expect([mode, bubbles()]).toEqual([mode, [0, 0, 0, 0]]);
       expect([mode, textAt('consent-intro')]).toEqual([mode, INTRO]);
+      expect(screen.getByText('Agree and open camera')).toBeTruthy();
+      expect(screen.getByText('What goes to Google')).toBeTruthy();
+      expect(screen.getByText('What goes to OpenAI')).toBeTruthy();
+      await press(screen.getByText('Storage, retention and AI use'));
+      expect(screen.getByText(/unless you turn on photo backup/)).toBeTruthy();
+      expect(screen.getByText(/55 days/)).toBeTruthy();
       expect(allTexts().filter((x) => x === 'Kit')).toEqual([]);
       await r.unmount();
     }
@@ -187,7 +189,7 @@ describe('OS3.2 · three steps, no agreement', () => {
     endStyleGame();
     const random = jest.spyOn(Math, 'random').mockReturnValue(seedRandom(42)());
     let r = await mount(<StyleGameScreen />);
-    expect(await playStyleGame({ me: 1 })).toBe(9); // the overlay's tap (SG1.4), then 8 cards
+    expect(await playStyleGame({ me: 1 })).toBe(8); // The first answer counts immediately.
     expect(textAt('results-title')).toBe(RESULTS_TITLE);
     expect(router.push).not.toHaveBeenCalled();
     await pressId('results-continue');
@@ -267,7 +269,7 @@ describe('OS4.1 · About you', () => {
       mockT39.theme = themeFor(look);
       const r = await mount(<BasicsScreen />);
       const order = idsInOrder();
-      const want = ['about-title', 'about-name-label', 'about-name-input', 'about-age-label', 'about-age-list', ...ROWS.map((x) => x.id), 'about-footnote', 'about-hint', 'about-continue', 'about-skip'];
+      const want = ['about-title', 'about-age-label', 'about-footnote', 'about-age-list', ...ROWS.map((x) => x.id), 'about-name-label', 'about-name-input', 'about-hint', 'about-continue'];
       const at = want.map((id) => order.indexOf(id));
       expect([look, at.every((i) => i >= 0), at.every((i, k) => k === 0 || i > at[k - 1]!)]).toEqual([look, true, true]);
 
@@ -288,13 +290,11 @@ describe('OS4.1 · About you', () => {
         expect([row.id, rowLabel(row.id, row.label).props.weight]).toEqual([row.id, '400']);
       }
       expect(textAt('about-footnote')).toBe(FOOTNOTE);
-      // #506: the name is asked first, so its hint shows first; Skip is there but waits for an age.
-      expect(textAt('about-hint')).toBe(NAME_HINT);
+      expect(textAt('about-hint')).toBe(HINT);
       expect(isHiddenFromAccessibility(getId('about-hint') as never)).toBe(true);
       const btn = continueBtn();
-      expect([textOf(btn), isDisabled(btn), btn.props.accessibilityHint]).toEqual(['Continue', true, NAME_HINT]);
-      const skip = skipBtn();
-      expect([textOf(skip), isDisabled(skip), skip.props.accessibilityHint]).toEqual([SKIP, true, HINT]);
+      expect([textOf(btn), isDisabled(btn), btn.props.accessibilityHint]).toEqual(['Finish setup', true, HINT]);
+      expect(byId('about-skip')).toBeNull();
       // Not present on About you.
       expect(everyString().filter((x) => /Birth year|^Choose$|Kitted is for 18 and up|Pick your birth year to go on/.test(x))).toEqual([]);
       // Only the name and the age are asked: no height, build or fit (BY1's promise, retired into this test).
@@ -312,10 +312,9 @@ describe('OS4.1 · About you', () => {
     expect(ROWS.filter((x) => byId(`${x.id}-check`)).map((x) => x.id)).toEqual(['age-22-25']);
     expect(rowLabel('age-22-25', '22–25').props.weight).toBe('600');
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
-    // #506: an age without a name: Continue still waits for the name; Skip goes on.
-    expect(textAt('about-hint')).toBe(NAME_HINT);
-    expect([isDisabled(continueBtn()), continueBtn().props.accessibilityHint]).toEqual([true, NAME_HINT]);
-    expect([isDisabled(skipBtn()), skipBtn().props.accessibilityHint]).toEqual([false, SKIP_HINT]);
+    expect(byId('about-hint')).toBeNull();
+    expect([isDisabled(continueBtn()), continueBtn().props.accessibilityHint]).toEqual([false, undefined]);
+    expect(byId('about-skip')).toBeNull();
     expect(await kvJson('onboarding.about')).toEqual({ age: '22-25', name: '' });
     // Nothing saved to the profile before Continue.
     expect(await profile()).toBeNull();
@@ -328,50 +327,27 @@ describe('OS4.1 · About you', () => {
     expect(await kvJson('onboarding.about')).toEqual({ age: '26-30', name: '' });
     expect(await profile()).toBeNull();
 
-    // #506: a name and an age: no hint, Continue on, Skip gone; spaces only count as no name.
+    // Editing or clearing the optional name never changes eligibility.
     await typeIn(getId('about-name-input'), 'Alex');
     expect([byId('about-hint'), byId('about-skip')]).toEqual([null, null]);
     expect([isDisabled(continueBtn()), continueBtn().props.accessibilityHint]).toEqual([false, undefined]);
     await typeIn(getId('about-name-input'), '   ');
-    expect([textAt('about-hint'), isDisabled(continueBtn()), isDisabled(skipBtn())]).toEqual([NAME_HINT, true, false]);
+    expect([byId('about-hint'), isDisabled(continueBtn()), byId('about-skip')]).toEqual([null, false, null]);
     expect(await profile()).toBeNull();
   });
 
-  it('OS4.1 · an empty name field gets focus once the push is over (not with a saved name, not on Restore)', async () => {
+  it('OS4.1 · the name never takes focus on arrival or resume', async () => {
     const { TextInput } = jest.requireActual<typeof import('react-native')>('react-native');
-    const proto = (TextInput as unknown as { prototype?: { focus?: () => void } }).prototype;
-    expect(typeof proto?.focus).toBe('function');
-    const focus = jest.spyOn(proto as { focus: () => void }, 'focus');
-    await drafts();
-    let r = await mount(<BasicsScreen />);
-    // Not mid-push: only once the slide is over.
-    expect(focus).not.toHaveBeenCalled();
-    await advance(FOCUS_AFTER_PUSH_MS - 100);
-    expect(focus).not.toHaveBeenCalled();
-    await advance(150);
-    expect(focus).toHaveBeenCalledTimes(1);
-    await advance(5000);
-    expect(focus).toHaveBeenCalledTimes(1);
-    await r.unmount();
-    focus.mockClear();
-    // A saved name (a reopen mid-setup): no keyboard, so the ages stay in view.
-    await drafts({ about: { age: null, name: 'Alex' } });
-    r = await mount(<BasicsScreen />);
-    await advance(FOCUS_AFTER_PUSH_MS + 50);
-    expect(focus).not.toHaveBeenCalled();
-    await r.unmount();
-    // Spaces only is no name: focus.
-    await drafts({ about: { age: null, name: '   ' } });
-    r = await mount(<BasicsScreen />);
-    await advance(FOCUS_AFTER_PUSH_MS + 50);
-    expect(focus).toHaveBeenCalledTimes(1);
-    await r.unmount();
-    focus.mockClear();
-    mockT39.params = { restore: '214,38' };
-    r = await mount(<BasicsScreen />);
-    await advance(FOCUS_AFTER_PUSH_MS + 50);
-    expect(focus).not.toHaveBeenCalled();
-    await r.unmount();
+    const proto = (TextInput as unknown as { prototype: { focus: () => void } }).prototype;
+    const focus = jest.spyOn(proto, 'focus');
+    for (const name of ['', 'Alex', '   ']) {
+      await drafts({ about: { age: null, name } });
+      const r = await mount(<BasicsScreen />);
+      expect(getId('about-name-input').props.autoFocus).not.toBe(true);
+      await advance(5000);
+      expect(focus).not.toHaveBeenCalled();
+      await r.unmount();
+    }
     focus.mockRestore();
   });
 
@@ -436,7 +412,7 @@ describe('OS4.1 · About you', () => {
 
 // ── OS4.2 · the name is optional, trimmed and cut ─────────────────────────────────────────────────────────────────
 describe('OS4.2 · the name', () => {
-  it('OS4.2 · a blank name goes on only by Skip; a name is saved trimmed and cut', async () => {
+  it('OS4.2 · a blank name can finish setup; a name is saved trimmed and cut', async () => {
     const cases: { typed: string | null; name: string | null }[] = [
       { typed: null, name: null },
       { typed: '  Alex ', name: 'Alex' },
@@ -451,12 +427,9 @@ describe('OS4.2 · the name', () => {
       expect(getId('about-name-input').props.maxLength).toBe(30);
       if (c.typed !== null) await typeIn(getId('about-name-input'), c.typed);
       await press(getId('age-22-25'));
-      // #506: no name → Continue off, Skip on; a name → Continue on, no Skip.
-      const blank = c.name === null;
-      expect([c.typed, isDisabled(continueBtn()), byId('about-skip') === null]).toEqual([c.typed, blank, !blank]);
-      if (blank) await press(continueBtn());
+      expect([c.typed, isDisabled(continueBtn()), byId('about-skip')]).toEqual([c.typed, false, null]);
       expect([c.typed, await profile()]).toEqual([c.typed, null]);
-      await press(blank ? skipBtn() : continueBtn());
+      await press(continueBtn());
       const p = await profile();
       expect([c.typed, p?.name, p?.ageBand]).toEqual([c.typed, c.name, '22-25']);
       expect(router.replace).toHaveBeenCalledWith('/');
@@ -526,18 +499,18 @@ describe('OS4.4 · Under 18', () => {
     await drafts();
     await mount(<BasicsScreen />);
     await press(getId('age-under18'));
-    // #506: with no name, Skip is the way on; it asks the same as Continue.
-    await press(skipBtn());
+    expect(textOf(continueBtn())).toBe('Review age');
+    await press(continueBtn());
     expect(life.alert).toHaveBeenCalledTimes(1);
     const [title, message, buttons] = life.alert.mock.calls[0]! as [string, string, Button[]];
-    expect([title, message]).toEqual(['Under 18?', 'Kitted is for ages 18 and up.']);
-    expect(buttons.map((b) => ({ text: b.text, style: b.style }))).toEqual([{ text: 'Change', style: 'cancel' }, { text: "That's right", style: 'destructive' }]);
+    expect([title, message]).toEqual(['Are you under 18?', 'Confirming will block access to Kitted on this device. You can’t undo this in the app.']);
+    expect(buttons.map((b) => ({ text: b.text, style: b.style }))).toEqual([{ text: 'Change age range', style: 'cancel' }, { text: "Confirm I’m under 18", style: 'destructive' }]);
     expect(typeof buttons[1]!.onPress).toBe('function');
     // One alert per tap; with a name, Continue asks the same.
     await typeIn(getId('about-name-input'), 'Alex');
     await press(continueBtn());
     expect(life.alert).toHaveBeenCalledTimes(2);
-    expect(life.alert.mock.calls[1]!.slice(0, 2)).toEqual(['Under 18?', 'Kitted is for ages 18 and up.']);
+    expect(life.alert.mock.calls[1]!.slice(0, 2)).toEqual(['Are you under 18?', 'Confirming will block access to Kitted on this device. You can’t undo this in the app.']);
     expect(everyString().filter((x) => /^Born in /.test(x))).toEqual([]);
   });
 
@@ -545,10 +518,10 @@ describe('OS4.4 · Under 18', () => {
     await drafts();
     await mount(<BasicsScreen />);
     await press(getId('age-under18'));
-    await press(skipBtn());
+    await press(continueBtn());
     // The alert's buttons are taken before the mocks are cleared (clearing empties the Alert spy too).
     const change = alertButtons()[0]!;
-    expect({ text: change.text, style: change.style }).toEqual({ text: 'Change', style: 'cancel' });
+    expect({ text: change.text, style: change.style }).toEqual({ text: 'Change age range', style: 'cancel' });
     jest.clearAllMocks();
     change.onPress?.();
     await flush();
@@ -560,11 +533,11 @@ describe('OS4.4 · Under 18', () => {
     expect(await kvJson('onboarding.about')).toEqual({ age: 'under18', name: '' });
   });
 
-  it("OS4.4 · That's right locks the app", async () => {
+  it("OS4.4 · Confirm I’m under 18 locks the app", async () => {
     await drafts();
     await mount(<BasicsScreen />);
     await press(getId('age-under18'));
-    await press(skipBtn());
+    await press(continueBtn());
     alertButtons()[1]!.onPress!();
     await flush();
     await advance(5000);
@@ -578,10 +551,10 @@ describe('OS4.4 · Under 18', () => {
   });
 });
 
-// ── OS4.5 · no "18" before the pick ───────────────────────────────────────────────────────────────────────────────
-describe('OS4.5 · the only 18s before a pick', () => {
+// ── OS4.5 · age requirement appears on About you ───────────────────────────────────────────────────────────────────────────────
+describe('OS4.5 · age notice placement', () => {
   // A walk through many renders: under the full suite's parallel load it has run past jest's 5 s (verify round 1, T3).
-  it('OS4.5 · the only 18s before the pick are two choices', async () => {
+  it('OS4.5 · the age requirement appears with the choices', async () => {
     const with18 = () => everyString().filter((x) => x.includes('18'));
     for (const ax of [false, true]) {
       mockT39.theme = themeFor({ ax });
@@ -601,7 +574,7 @@ describe('OS4.5 · the only 18s before a pick', () => {
       endStyleGame();
       await setUpGame(mockT39.store, { seed: 42, me: [], cards: 0, taught: false });
       let r = await mount(<StyleGameScreen />);
-      expect(screen.getAllByText(TEACH)).toHaveLength(1);
+      expect(screen.queryAllByText(TEACH)).toHaveLength(0);
       expect([ax, 'looks', with18()]).toEqual([ax, 'looks', []]);
       await r.unmount();
       endStyleGame();
@@ -620,10 +593,10 @@ describe('OS4.5 · the only 18s before a pick', () => {
 
       await mockT39.store.wipe();
       r = await mount(<BasicsScreen />);
-      expect([ax, 'about', with18().sort()]).toEqual([ax, 'about', ['18–21', '18–21', 'Under 18', 'Under 18']]);
+      expect([ax, 'about', with18().sort()]).toEqual([ax, 'about', ['18–21', '18–21', FOOTNOTE, 'Under 18', 'Under 18']]);
       await typeIn(getId('about-name-input'), 'Alex');
-      expect([ax, 'about typed', with18().sort()]).toEqual([ax, 'about typed', ['18–21', '18–21', 'Under 18', 'Under 18']]);
-      expect(everyString().filter((x) => /18 and up|18\+|ages 18/.test(x))).toEqual([]);
+      expect([ax, 'about typed', with18().sort()]).toEqual([ax, 'about typed', ['18–21', '18–21', FOOTNOTE, 'Under 18', 'Under 18']]);
+      expect(everyString().filter((x) => /18 and up|18\+|ages 18/.test(x))).toEqual([FOOTNOTE]);
       await r.unmount();
     }
   }, 20000);
@@ -642,7 +615,7 @@ describe('F1.1 · no camera, account or paywall in setup', () => {
       mockT39.accounts = accounts;
       let r = await mount(<WelcomeScreen />);
       await advance(5000);
-      await press(screen.getByText('Get started'));
+      await press(screen.getByText('Find my style'));
       await advance(5000);
       expect(pushes()).toEqual(['/onboarding/looks']);
       await r.unmount();
@@ -678,9 +651,9 @@ describe('F1.2 · the age question', () => {
     await mount(<BasicsScreen />);
     expect(ROWS.map((x) => isSelected(getId(x.id)))).toEqual([false, false, false, false, false]);
     await press(getId('age-under18'));
-    await press(skipBtn());
+    await press(continueBtn());
     const buttons = life.alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[];
-    buttons.find((b) => b.text === "That's right")!.onPress!();
+    buttons.find((b) => b.text === "Confirm I’m under 18")!.onPress!();
     await flush();
     await advance(5000);
     expect(await getAgeBlocked()).toBe(true);
@@ -689,27 +662,22 @@ describe('F1.2 · the age question', () => {
   });
 });
 
-// ── SY4.1 · the name comes first and is optional ──────────────────────────────────────────────────────────────────
+// ── SY4.1 · the name follows age and is optional ──────────────────────────────────────────────────────────────────
 describe('SY4.1 · the name field', () => {
-  it('SY4.1 · the name comes first and is optional, by a small Skip', async () => {
+  it('SY4.1 · the name follows age and is optional', async () => {
     await drafts();
     let r = await mount(<BasicsScreen />);
     const order = idsInOrder();
     expect(order.indexOf('about-name-label')).toBeGreaterThanOrEqual(0);
     expect(order.indexOf('about-name-label')).toBeLessThan(order.indexOf('about-name-input'));
-    expect(order.indexOf('about-name-input')).toBeLessThan(order.indexOf('about-age-label'));
+    expect(order.indexOf('about-age-list')).toBeLessThan(order.indexOf('about-name-label'));
     const input = getId('about-name-input');
     expect({ textContentType: input.props.textContentType, autoComplete: input.props.autoComplete, autoCapitalize: input.props.autoCapitalize })
       .toEqual({ textContentType: 'givenName', autoComplete: 'given-name', autoCapitalize: 'words' });
-    // #506 (replacing "No Skip button"): Skip sits under Continue, and with an age it goes on without a name.
-    // Every string that says Skip is that button's own (its words and its label), and it's drawn once.
-    expect(new Set(everyString().filter((x) => /\bSkip\b/.test(x)))).toEqual(new Set([SKIP]));
-    expect(screen.getAllByText(SKIP)).toHaveLength(1);
-    const order2 = idsInOrder();
-    expect(order2.indexOf('about-continue')).toBeLessThan(order2.indexOf('about-skip'));
+    expect(everyString().filter((x) => /\bSkip\b/.test(x))).toEqual([]);
     await press(getId('age-18-21'));
-    expect([isDisabled(continueBtn()), isDisabled(skipBtn())]).toEqual([true, false]);
-    await press(skipBtn());
+    expect(isDisabled(continueBtn())).toBe(false);
+    await press(continueBtn());
     await advance(5000);
     expect(router.replace).toHaveBeenCalledWith('/');
     expect([(await profile())?.name, (await profile())?.ageBand]).toEqual([null, '18-21']);
@@ -722,7 +690,7 @@ describe('SY4.1 · the name field', () => {
     expect(byId('about-name-label')).toBeNull();
     expect(byId('about-age-list')).not.toBeNull();
     // Restore asks the age only: no Skip, no name hint; an age turns Continue on.
-    expect([byId('about-skip'), textAt('about-hint')]).toEqual([null, HINT]);
+    expect([byId('about-skip'), textAt('about-hint')]).toEqual([null, 'Choose your age range to continue.']);
     await press(getId('age-22-25'));
     expect([isDisabled(continueBtn()), byId('about-hint')]).toEqual([false, null]);
     // The same age list as setup, and no height, build or fit (BY1's "one layout in both paths").

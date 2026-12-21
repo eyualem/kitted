@@ -1,6 +1,6 @@
 // T113 · "Here's your style" and "Nothing clicked yet" (specs/style-game.md SG3–SG6, SG7 FS2–FS3, SG9): his top looks
 // in order, each row with its number, × and a drag handle (VoiceOver: Move up, Move down, Remove); Add a look; his own
-// words; Continue to About you; Play again. Every change goes through the session (Back undoes it; the toast's Undo
+// words; Continue to About you; Play again. Every change goes through the session (Back undoes it; inline Undo
 // undoes its own one).
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -15,11 +15,10 @@ import { textStyles } from '@/design-system/typography';
 import { store } from '@/data/db';
 import type { StyleKey } from '@/data/types';
 import { styleLabel } from '@/features/morning/copy';
-import { showToast } from '@/features/toast/toast';
 import { t } from '@/i18n/en';
 import { LOOKS } from './looks';
 import { lookLine, Outfit } from './LookTile';
-import { canContinue, dragTarget, resultsHead } from './styleGame';
+import { MAX_LOOKS, canContinue, dragTarget, resultsHead } from './styleGame';
 import {
   continueToAbout, moveInResults, openWords, playAgain, removeFromResults, saveWords, setWords, undoChange, type SessionState,
 } from './styleGameSession';
@@ -112,6 +111,9 @@ export function GameResults({ session, nav }: { session: SessionState; nav: Reac
   const insets = useSafeAreaInsets();
   const results = session.results!;
   const picks = results.picks;
+  const notice = session.notice;
+  const full = picks.length === MAX_LOOKS;
+  const addLabel = full ? t('game.results.replace', { name: styleLabel(picks[MAX_LOOKS - 1]!) }) : t('game.results.add');
   const [head, line] = HEADS[resultsHead(picks, results.mes)];
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -152,7 +154,7 @@ export function GameResults({ session, nav }: { session: SessionState; nav: Reac
   const remove = async (i: number) => {
     const r = await removeFromResults(store, i);
     if (!r) return;
-    showToast(t('game.results.removed', { name: styleLabel(r.removed) }), () => undoChange(store, r.token).then(() => undefined));
+    AccessibilityInfo.announceForAccessibility(t('game.results.removed', { name: styleLabel(r.removed) }));
     focusAfterRemove(i, picks.length - 1);
   };
   const move = (from: number, to: number) => moveRow(picks, from, to);
@@ -231,12 +233,12 @@ export function GameResults({ session, nav }: { session: SessionState; nav: Reac
           testID="results-add"
           onPress={() => router.push('/onboarding/add-look')}
           accessibilityRole="button"
-          accessibilityLabel={t('game.results.add')}
+          accessibilityLabel={addLabel}
           style={[styles.add, { borderColor: colors.inkFaint }]}
         >
-          <Icon name="plus" size={16} color="ink2" weight="semibold" />
-          <KText variant="body" weight="600" maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE}>
-            {t('game.results.add')}
+          {!full && <Icon name="plus" size={16} color="ink2" weight="semibold" />}
+          <KText variant="body" weight="600" style={{ flexShrink: 1 }} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE}>
+            {addLabel}
           </KText>
         </Pressable>
         {session.editingWords ? (
@@ -277,6 +279,14 @@ export function GameResults({ session, nav }: { session: SessionState; nav: Reac
         )}
       </ScrollView>
       <View style={[styles.dock, { paddingBottom: keyboard ? space.s : Math.max(insets.bottom, space.l) }]}>
+        {notice && (
+          <View testID="results-notice" style={[styles.notice, { backgroundColor: colors.surface }]}>
+            <KText variant="subheadline" style={styles.flex} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE}>{notice.text}</KText>
+            <View testID="results-undo">
+              <CappedLink title={t('common.undo')} onPress={() => void undoChange(store, notice.token)} />
+            </View>
+          </View>
+        )}
         <View testID="results-continue">
           <KButton title={t('onb.looks.continue')} size="large" disabled={!ok} onPress={() => void onContinue()} />
         </View>
@@ -341,7 +351,9 @@ function ResultRow({ look, i, total, ax, lifted, shift, dragY, handlers, nodeRef
         </View>
       </Pressable>
       <View testID={`results-row-${i}-handle`} {...handlers} style={styles.hit}>
-        <Icon name="line.3.horizontal" size={18} color="ink3" />
+        <View style={styles.grip} pointerEvents="none">
+          {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.gripDot, { backgroundColor: colors.ink2 }]} />)}
+        </View>
       </View>
     </>
   );
@@ -398,6 +410,8 @@ const styles = StyleSheet.create({
   thumb: { width: 58, alignItems: 'center', paddingVertical: space.xs, borderRadius: 12 },
   num: { position: 'absolute', top: -6, left: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
+  grip: { width: 13, gap: 5, flexDirection: 'row', flexWrap: 'wrap' },
+  gripDot: { width: 4, height: 4, borderRadius: 2 },
   hit: { width: size.hit, height: size.hit, alignItems: 'center', justifyContent: 'center' },
   x: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   add: { minHeight: size.buttonLarge, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 18, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
@@ -406,6 +420,7 @@ const styles = StyleSheet.create({
   end: { alignItems: 'flex-end' },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.hit },
   link: { minHeight: size.hit, justifyContent: 'center', alignItems: 'flex-start' },
+  notice: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.l, gap: space.m, borderRadius: 14, marginBottom: space.xs },
   dock: { paddingHorizontal: space.gutter, paddingTop: space.s, gap: space.xs },
   center: { alignItems: 'center', minHeight: size.hit, justifyContent: 'center' },
   capped: { minHeight: size.hit, justifyContent: 'center' },

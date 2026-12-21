@@ -1,6 +1,6 @@
 # T39 · OS5.3 (tasks/T39/TESTING.md): from a fresh install, Later on Kit's offer removes its buttons and posts Kit's line,
 # and after a relaunch the buttons stay gone.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T39-setup-later.yaml (Metro running; another worktree's Metro: -e PORT=8082)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T39-setup-later.yaml (Metro running; another worktree's Metro: -e PORT=8082)
 appId: com.trykitted.kitted
 name: T39 · Later on the offer
 ---
@@ -15,9 +15,9 @@ name: T39 · Later on the offer
     commands:
       - tapOn: "http://.*:${PORT || '8081'}"
 - extendedWaitUntil:
-    visible: "Get started"
+    visible: "Find my style"
     timeout: 90000
-- tapOn: "Get started"
+- tapOn: "Find my style"
 - extendedWaitUntil:
     visible: "Is this your style\\?"
     timeout: 10000
@@ -27,20 +27,20 @@ name: T39 · Later on the offer
     visible: "About you"
     timeout: 10000
 - tapOn: "22–25"
-# #506: no name typed, so Skip goes on (Continue waits for a name).
-- tapOn: "Skip"
+- tapOn: "Finish setup"
 - extendedWaitUntil:
-    visible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+    visible: "Check your first outfit.*"
     timeout: 15000
 - tapOn: "Later"
 - extendedWaitUntil:
-    visible: ".*No rush\\. Tap the camera button whenever you're ready\\."
+    visible: ".*No rush\\. Tap the camera beside Ask Kit whenever you're ready\\."
     timeout: 10000
 - assertNotVisible: "Later"
 - assertNotVisible:
-    text: "Check my fit\\. Opens the camera\\."
+    text: "Check my fit"
     index: 1
-- assertVisible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+- assertNotVisible: "Check your first outfit.*"
+- assertVisible: "See an example check"
 - assertNotVisible: "Take photo"
 
 # Relaunch (no clearing): still no buttons, the line still there.
@@ -52,9 +52,9 @@ name: T39 · Later on the offer
     commands:
       - tapOn: "http://.*:${PORT || '8081'}"
 - extendedWaitUntil:
-    visible: ".*No rush\\. Tap the camera button whenever you're ready\\."
+    visible: ".*No rush\\. Tap the camera beside Ask Kit whenever you're ready\\."
     timeout: 90000
 - assertNotVisible: "Later"
 - assertNotVisible:
-    text: "Check my fit\\. Opens the camera\\."
+    text: "Check my fit"
     index: 1

@@ -1,7 +1,7 @@
 # Core flow (/test-build): a question to Kit gets an answer. Stylist (demo 252), the composer, Send, and Kit's reply
 # lands in the thread. A demo screen answers from the seeded answers, so a question it doesn't know gets the demo's
 # fixed line: a sure sign the question went through the whole ask pipeline, with no AI call and nothing spent.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/core-kit.yaml (Metro running)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/core-kit.yaml (Metro running)
 # Matching: a Kit line is ONE element "Kit: <text>". The composer's label is "Ask Kit" until it has had focus, then
 # "Ask Kit Ask Kit…" (label and placeholder), so it's matched as "Ask Kit.*".
 appId: com.trykitted.kitted

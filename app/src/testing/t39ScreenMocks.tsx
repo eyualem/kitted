@@ -83,7 +83,7 @@ jest.mock('@/design-system', () => {
   const explicit: Record<string, unknown> = {
     KText: TextPass, MonoLabel: TextPass, Numeral: TextPass, WovenLabel: TextPass,
     KCard: ViewPass, KCardSection: ViewPass, Seam: ViewPass, RowDivider: ViewPass, ChipFlow: ViewPass,
-    KButton: Press, TextLink: Press, IconButton: Press, Chip: Press,
+    Icon: () => null, KButton: Press, TextLink: Press, IconButton: Press, Chip: Press,
     StylistMessage, UserBubble,
     ScoreBlock: ({ score: s, verdict }: { score: number; verdict?: string }) => (
       <View>

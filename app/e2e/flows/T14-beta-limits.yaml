@@ -2,7 +2,7 @@
 # and 21 questions, then You and Plan & usage; then the morning card with the day's checks used (259).
 # After every step nothing is for sale and no paywall is open (../common/beta-nothing-to-buy.yaml).
 # Sample photos 4–7 (s15, s12, s25, s05) are not in the demo's story, so each one is a new check.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T14-beta-limits.yaml (Metro running)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T14-beta-limits.yaml (Metro running)
 # Matching: Maestro (2.12.1) matches a pattern against an element's WHOLE text or VoiceOver label (a full regex match).
 # The Stylist title, the limit and saved cards, Kit's lines, You's Today card, the Plan & usage card and rows, and
 # Settings' rows are each ONE VoiceOver element whose label joins their parts (e.g. "Stylist, 1 photo waiting to

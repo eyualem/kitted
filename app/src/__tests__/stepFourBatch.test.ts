@@ -395,15 +395,18 @@ describe('G23 · "Not now" on consent gets the S26 card', () => {
     expect((await agreed.chat.all()).some((m) => m.cardType === 'turnOnChecks')).toBe(false);
   });
 
-  it('G23.1–2, G23.4 the card: its words, both buttons (one VoiceOver element), gone once he agrees', () => {
+  it('G23.1–2, G23.4 the card: its words, both buttons (separate VoiceOver targets), gone once he agrees', () => {
     const card = src('features/onboarding/NoConsentCard.tsx');
     expect(card).toMatch(/const review = \(\) => router\.push\('\/sheets\/consent'\);/);
     expect(card).toMatch(/const example = \(\) => router\.push\('\/sheets\/example'\);/);
     expect(card).toMatch(/t\('noConsent\.body', \{ provider: t\('config\.providerDefault'\) \}\)/);
     expect(card).toMatch(/\{agreed === false && !readOnly \? \(/);
-    expect(card).toMatch(/accessibilityActions=\{\[\{ name: 'review', label: t\('noConsent\.cta'\) \}, \{ name: 'example', label: t\('noConsent\.example'\) \}\]\}/);
+    expect(card).toContain('<KCard>');
+    expect(card).toContain('onPress={review}');
+    expect(card).toContain('onPress={example}');
+    expect(card).not.toContain('accessibilityActions=');
     expect(src('features/stylist/MessageView.tsx')).toMatch(/m\.cardType === 'turnOnChecks'\) return <NoConsentCard/);
-    expect(t('noConsent.body', { provider: t('config.providerDefault') })).toBe("To score a photo, I need your OK to send a face-free copy to Google's Gemini API.");
+    expect(t('noConsent.body', { provider: t('config.providerDefault') })).toBe("To score a photo, I need your OK to send a face-blurred copy to Google.");
   });
 
   it('G23.1 See an example opens O1e as a sheet; Check my own fit closes it and opens the agreement', () => {

@@ -365,7 +365,7 @@ export const SCREENS: readonly ScreenScenario[] = [
   { n: 271, name: 'You · Pro', id: 'Y1', scenario: 'full', onboarded: true, now: '2026-10-22T12:22:00', href: '/you', finish: { paywall: 'ok', pro: true } },
   // Setup as plain screens (T39, specs/onboarding-screens.md OS4–OS5; T34 holds 270–271): Stylist right after About
   // you with Kit's first-check offer, after Later, after Not now on the camera's agreement, after a scored check; and
-  // Style profile's Name and Age. Demo screens open the camera without the agreement (app/camera.tsx).
+  // Style profile's Name and Age. The camera checks the demo profile's saved agreement (app/camera.tsx).
   { n: 280, name: 'Stylist · Kit\'s offer', id: 'S1o', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/stylist', offer: 'open' },
   { n: 281, name: 'Stylist · after Later', id: 'S1o', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/stylist', offer: 'later' },
   { n: 282, name: 'Stylist · after Not now', id: 'S1o', scenario: 'firstRun', onboarded: true, now: '2026-10-22T07:41:00', href: '/stylist', offer: 'notNow' },

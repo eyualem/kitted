@@ -42,6 +42,7 @@ import {
   type WelcomeSwapFrame,
 } from "./welcomeExample";
 import { ONBOARDING_STEP_KEY } from "./resume";
+import { displayScore } from "@/design-system/score";
 
 const EXAMPLE = welcomeExample();
 const PIECES = EXAMPLE ? drawnPieces(EXAMPLE.reading) : [];
@@ -213,10 +214,19 @@ function MiniCard({
           <MonoLabel>{t("onb.welcome.cardOccasion")}</MonoLabel>
         </View>
         <View style={ax ? styles.scoreColumn : styles.scoreRow}>
-          <View testID={id("score")}>
-            <Numeral size={52} style={{ fontVariant: ["tabular-nums"] }}>
-              {frame.numeral}
-            </Numeral>
+          <View style={styles.scoreValues}>
+            {after > 0 && (
+              <View testID={id("starting-score")} style={{ opacity: after }}>
+                <KText variant="subheadline" color="ink2" tabular>
+                  {displayScore(ex.score)} →
+                </KText>
+              </View>
+            )}
+            <View testID={id("score")}>
+              <Numeral size={40} style={{ fontVariant: ["tabular-nums"] }}>
+                {frame.numeral}
+              </Numeral>
+            </View>
           </View>
           <View style={styles.word}>
             {after < 1 ? (
@@ -270,8 +280,9 @@ const styles = StyleSheet.create({
   miniCardAx: { paddingHorizontal: 14 },
   tagRow: { flexDirection: "row", justifyContent: "space-between", gap: space.s },
   tagColumn: { gap: space.xs },
-  scoreRow: { flexDirection: "row", alignItems: "flex-end", gap: space.m },
+  scoreRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.s },
   scoreColumn: { alignItems: "flex-start", gap: space.xs },
+  scoreValues: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 4 },
   word: { flexShrink: 1 },
   /** The fading word over the one in flow, on the score row's bottom line (its own width: it never re-wraps). */
   wordLayer: { position: "absolute", left: 0, bottom: 0 },

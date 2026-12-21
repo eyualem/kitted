@@ -1,0 +1,56 @@
+# Demo profile only. Bundle-backed capture, no personal photos or network scoring.
+appId: com.trykitted.kitted
+---
+- runFlow:
+    file: ../common/open-demo.yaml
+    env:
+      SCREEN: "280"
+- extendedWaitUntil:
+    visible: "Later"
+    timeout: 60000
+- tapOn:
+    text: "Check my fit"
+    index: 0
+- assertVisible: "Agree and open camera"
+- assertNotVisible: "Take photo"
+- takeScreenshot: consentFirst
+- tapOn: "Storage, retention and AI use"
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: consentMore
+- tapOn: "Not now"
+- assertVisible: ".*Fit checks are off.*"
+- tapOn: "Check my fit"
+- tapOn: "Agree and open camera"
+- extendedWaitUntil:
+    visible: "Start auto capture"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: cameraPropped
+- tapOn: "Start auto capture"
+- extendedWaitUntil:
+    visible: "Cancel countdown"
+    timeout: 10000
+- tapOn: "Cancel countdown"
+- assertVisible: "Start auto capture"
+- tapOn: "Start auto capture"
+- extendedWaitUntil:
+    visible: "Send for score"
+    timeout: 15000
+- assertVisible: "Nothing sent yet"
+- takeScreenshot: cameraReview
+- tapOn: "Retake"
+- tapOn: "Mirror"
+- tapOn: "Timer off"
+- assertVisible: "Timer 3s.*"
+- takeScreenshot: cameraMirror
+- tapOn: "Take photo"
+- extendedWaitUntil:
+    visible: "Send for score"
+    timeout: 10000
+- tapOn: "Send for score"
+- extendedWaitUntil:
+    visible: ".*Put together.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: cameraResult

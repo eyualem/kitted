@@ -1,6 +1,6 @@
 # T55 · F6.2 · demo 39, 40, 54 (and 29, unchanged): the morning card waits until Kit knows two outfits, and a checked
 # card that suggested nothing reads "Today's fit" / "Tonight's fit" under his check's occasion.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T55-card-threshold.yaml (Metro running)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T55-card-threshold.yaml (Metro running)
 # Matching: Maestro matches a pattern against an element's WHOLE text or VoiceOver label (a full regex match). The
 # checked row is ONE VoiceOver element (a button, testID idea-checked) whose label joins its parts ("Today, Everyday:
 # Today's fit, 7.5, Put together. Shows the result."); the tag, title and score inside it aren't in the hierarchy, so the

@@ -1,7 +1,4 @@
-// S26 · Turn on fit checks (02 S26; 09-ui-review §20.8 G23): after "Not now" on consent, the thread isn't bare. Kit's
-// line "Send me a fit. I'll score it and start your closet.", then the card: Review and turn on (the consent sheet;
-// agreeing opens the camera) and See an example (the example check as a sheet). Once he has agreed, the buttons go and
-// the line stays as history. One VoiceOver element, its buttons as actions.
+// S26. Older setups without an offer still have a direct review action.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { KButton, KCard, KCardSection, KText, StylistMessage, space } from '@/design-system';
@@ -22,11 +19,7 @@ export function NoConsentCard({ m, showHeader, readOnly }: { m: ChatMessage; sho
     <View style={{ gap: space.s }}>
       <StylistMessage showHeader={showHeader}>{m.text ?? t('noConsent.greeting')}</StylistMessage>
       {agreed === false && !readOnly ? (
-        <KCard
-          accessibilityLabel={`${title}. ${body}`}
-          accessibilityActions={[{ name: 'review', label: t('noConsent.cta') }, { name: 'example', label: t('noConsent.example') }]}
-          onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'review' ? review() : e.nativeEvent.actionName === 'example' ? example() : undefined)}
-        >
+        <KCard>
           <KCardSection>
             <View style={{ gap: space.xs }}>
               <KText variant="headline">{title}</KText>
@@ -40,6 +33,20 @@ export function NoConsentCard({ m, showHeader, readOnly }: { m: ChatMessage; sho
             </View>
           </KCardSection>
         </KCard>
+      ) : null}
+    </View>
+  );
+}
+
+// One acknowledgement and a photo-free route. Once consent changes, retire the recovery action.
+export function OfferReply({ off, showHeader, active }: { off: boolean; showHeader: boolean; active: boolean }) {
+  const agreed = useLive(['profile'], () => hasConsent(store), []);
+  if (off && agreed) return null;
+  return (
+    <View style={{ gap: space.s }}>
+      <StylistMessage showHeader={showHeader}>{t(off ? 'offer.off' : 'offer.laterLine')}</StylistMessage>
+      {active && agreed === false ? (
+        <KButton title={t('offer.example')} kind="secondary" size="regular" fullWidth onPress={example} />
       ) : null}
     </View>
   );

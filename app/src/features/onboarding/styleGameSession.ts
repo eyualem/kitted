@@ -6,7 +6,6 @@
 import { useSyncExternalStore } from 'react';
 import type { KittedStore } from '@/data/store';
 import type { StyleKey } from '@/data/types';
-import { showToast } from '@/features/toast/toast';
 import { styleLabel } from '@/features/morning/copy';
 import { t } from '@/i18n/en';
 import { cleanOtherWords } from './looks';
@@ -31,9 +30,9 @@ export interface SessionState {
   editingWords: boolean;
   /** Back can undo something here. */
   canUndo: boolean;
-  /** SG1.4: card 1's lesson is up (a fresh install's first game); Yes, No and the swipe wait for its tap. */
-  teach: boolean;
-  /** SG1.4: the lesson was just tapped away, so card 1 leans once (once per install). */
+  /** In memory only. Undo belongs to the most recent removal or replacement. */
+  notice?: { token: number; text: string };
+  /** One nonblocking motion hint on the first visit. */
   leanArmed: boolean;
   /** SG7 FS4: "Just checking" is up before card 4. */
   checking: boolean;
@@ -46,7 +45,7 @@ export const FAST_ANSWER_MS = 1500;
 /** FS4: how many fast No's, from card 1, show the check. */
 const FAST_NOS = 3;
 
-/** One step Back can return to. `token` names a results change for its toast's Undo. */
+/** One step Back can return to. `token` names a results change for its inline Undo. */
 interface Snapshot { game: Game; stage: Stage; results: ResultsState | null; peek: 0 | 1; token: number | null }
 
 let state: SessionState | null = null;
@@ -115,11 +114,11 @@ function resultsOf(g: Game): ResultsState {
   return { picks: s.done ? s.top : [], mes: mesOf(g), notMes: notMesOf(g) };
 }
 
-function freshGame(seed: number, words: string, teach = false): SessionState {
+function freshGame(seed: number, words: string, leanArmed = false): SessionState {
   resetFastCheck();
   return {
     game: newGame(seed), stage: 'cards', results: null, peek: 0, leaned: false, words, editingWords: false, canUndo: false,
-    teach, leanArmed: false, checking: false,
+    leanArmed, checking: false,
   };
 }
 
@@ -145,6 +144,7 @@ export function startOrResumeStyleGame(store: KittedStore, random?: () => number
     history = [];
     if (state) return state;
     const base = freshGame(newSeed(random), words, !draft && !taught);
+    if (base.leanArmed) await store.setKv('onboarding.swipeTaught', '1');
     set(draft ? { ...base, stage: 'results', results: draft } : base);
     return state!;
   })();
@@ -182,7 +182,7 @@ export async function answer(store: KittedStore, me: boolean, fast = false): Pro
   const check = !fastCheckSpent && fastNos === FAST_NOS && n + 1 === FAST_NOS;
   if (check) fastCheckSpent = true;
   push();
-  patch({ teach: false, checking: check });
+  patch({ leanArmed: false, checking: check });
   await moveOn(store, answerCard(state.game, me));
 }
 
@@ -196,14 +196,7 @@ export function startOver(): void {
   if (!state?.checking) return;
   history = [];
   inFlight = null;
-  set({ ...state, game: newGame(state.game.seed), stage: 'cards', results: null, peek: 0, checking: false, teach: false });
-}
-
-/** SG1.4: the lesson's one tap. It's taught on this phone from now on; card 1 then leans once. */
-export async function finishTeach(store: KittedStore): Promise<void> {
-  if (!state?.teach) return;
-  patch({ teach: false, leanArmed: true });
-  await store.setKv('onboarding.swipeTaught', '1');
+  set({ ...state, game: newGame(state.game.seed), stage: 'cards', results: null, peek: 0, checking: false, leanArmed: false });
 }
 
 /** A this-or-that tap. */
@@ -248,18 +241,18 @@ export async function back(store: KittedStore): Promise<'undone' | 'exit'> {
   if (!state || history.length === 0) return 'exit';
   const was = state.stage;
   const s = history.pop()!;
-  patch({ game: s.game, stage: s.stage, results: s.results, peek: s.peek, checking: false });
+  patch({ game: s.game, stage: s.stage, results: s.results, peek: s.peek, checking: false, notice: undefined });
   if (s.stage === 'results' && s.results) await writeDraft(store, s.results);
   else if (was === 'results') await deleteDraft(store);
   return 'undone';
 }
 
 // ── Here's your style ──────────────────────────────────────────────────────────────────────────────────────────────
-async function change(store: KittedStore, picks: StyleKey[]): Promise<number> {
+async function change(store: KittedStore, picks: StyleKey[], text?: string): Promise<number> {
   const token = nextToken++;
   push(token);
   const results = { ...state!.results!, picks };
-  patch({ results });
+  patch({ results, notice: text ? { token, text } : undefined });
   await writeDraft(store, results);
   return token;
 }
@@ -279,17 +272,18 @@ export async function removeFromResults(store: KittedStore, i: number): Promise<
   if (!r) return null;
   const out = removeLook(r.picks, i);
   if (out.removed === null) return null;
-  return { token: await change(store, out.picks), removed: out.removed };
+  return { token: await change(store, out.picks, t('game.results.removed', { name: styleLabel(out.removed) })), removed: out.removed };
 }
 
 export async function addToResults(store: KittedStore, s: StyleKey): Promise<{ token: number; replaced: StyleKey | null } | null> {
   const r = inResults();
   if (!r || r.picks.includes(s)) return null;
   const out = addLook(r.picks, s);
-  return { token: await change(store, out.picks), replaced: out.replaced };
+  const message = out.replaced ? t('game.results.swapped', { name: styleLabel(s), old: styleLabel(out.replaced) }) : undefined;
+  return { token: await change(store, out.picks, message), replaced: out.replaced };
 }
 
-/** The toast's Undo: undoes its change only while it is still the last thing in history. */
+/** The inline Undo: undoes its change only while it is still the last thing in history. */
 export async function undoChange(store: KittedStore, token: number): Promise<boolean> {
   const last = history[history.length - 1];
   if (!last || last.token !== token) return false;
@@ -363,7 +357,7 @@ export interface StyleGameDemo {
   editingWords?: boolean;
   /** Draw the card dragged this far (pt), held, for a screenshot. */
   dragDx?: number;
-  /** Show the last change's toast held. */
+  /** Legacy demo flag. The inline Undo stays visible automatically. */
   toast?: boolean;
 }
 
@@ -391,14 +385,11 @@ export async function seedStyleGameForDemo(store: KittedStore, d: StyleGameDemo)
     const [l, rt] = s.pair;
     await pickInRanking(store, prefer.indexOf(l) < prefer.indexOf(rt) ? l : rt);
   }
-  let last: { text: string; token: number } | null = null;
   for (const c of d.then ?? []) {
     if ('remove' in c) {
-      const r = await removeFromResults(store, c.remove);
-      if (r) last = { text: t('game.results.removed', { name: styleLabel(r.removed) }), token: r.token };
+      await removeFromResults(store, c.remove);
     } else if ('add' in c) {
-      const r = await addToResults(store, c.add);
-      if (r) last = { text: r.replaced ? t('game.results.swapped', { name: styleLabel(c.add), old: styleLabel(r.replaced) }) : t('game.results.added', { name: styleLabel(c.add) }), token: r.token };
+      await addToResults(store, c.add);
     } else {
       await moveInResults(store, c.move[0], c.move[1]);
     }
@@ -409,9 +400,5 @@ export async function seedStyleGameForDemo(store: KittedStore, d: StyleGameDemo)
     setWords(d.words ?? '');
   }
   demo = { dragDx: d.dragDx };
-  if (d.toast && last) {
-    const token = last.token;
-    showToast(last.text, () => void undoChange(store, token), { demoHeldAtMs: 3_000 });
-  }
 }
 

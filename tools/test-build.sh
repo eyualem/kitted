@@ -8,7 +8,7 @@
 # Logs: build/test-build/<time>/<step>.log. Exits 0 only if every step that ran passed.
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-UDID=111D0A09-C2CA-4F72-BF3C-44019A05C89D
+UDID=75971F51-4692-47DC-AB79-6274569B6C31
 PORT=8081
 SINCE=""
 FLOWS=1

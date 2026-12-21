@@ -102,10 +102,12 @@ it("OS2.1 · the Example check's bubble and card are the scored reading's", asyn
   expect(getId('example-bubble').props.accessibilityLabel).toBe(`Drawn example outfit, Everyday: ${names.join(', ')}.`);
   expect(artIn(byId('example-bubble'))).toEqual(expect.arrayContaining(drawnPieces(reading as Reading).map((p) => p.spec)));
   expect(artIn(byId('example-bubble'))).toHaveLength(names.length);
-  expect(getId('example-card').props.accessibilityLabel).toBe(
-    `Example fit check. Everyday. Score ${spokenScore(before)} out of 10, ${scoreWordLabel(before)}. ${ev.row.explanation ?? ''}`,
+  expect(getId('example-score').props.accessibilityLabel).toBe(
+    `Example fit check. Everyday. Score ${spokenScore(before)} out of 10, ${scoreWordLabel(before)}.`,
   );
-  expect(allTexts()).toEqual(expect.arrayContaining([`Why ${displayScore(before)}?`, top.copy, `→ ${displayScore(top.to)}`]));
+  expect(allTexts()).toEqual(expect.arrayContaining([displayScore(before), top.copy]));
+  expect(allTexts()).not.toContain('Why the shoes?');
+  expect(allTexts()).not.toContain(`→ ${displayScore(top.to)}`);
   expect(allTexts().filter((x) => /Swap the chunky sneakers|Raises Shoes to 8|Why 7\.5\?/.test(x))).toEqual([]);
   expectNoPhoto();
 });

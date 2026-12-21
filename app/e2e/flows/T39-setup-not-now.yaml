@@ -1,7 +1,7 @@
 # T39 · OS5.2 (Not now) (tasks/T39/TESTING.md): from a fresh install, Check my fit on Kit's offer shows the agreement in
-# the camera; Not now returns to Stylist with "Turn on fit checks" posted once and the offer's buttons gone; opening the
+# the camera; Not now returns to Stylist with ".*Fit checks are off.*" posted once and the offer's buttons gone; opening the
 # camera again from the accessory and saying Not now again posts nothing more.
-# Run: maestro --device 111D0A09-C2CA-4F72-BF3C-44019A05C89D test app/e2e/flows/T39-setup-not-now.yaml (Metro running; another worktree's Metro: -e PORT=8082)
+# Run: maestro --device 75971F51-4692-47DC-AB79-6274569B6C31 test app/e2e/flows/T39-setup-not-now.yaml (Metro running; another worktree's Metro: -e PORT=8082)
 appId: com.trykitted.kitted
 name: T39 · Not now on the agreement after the offer
 ---
@@ -16,9 +16,9 @@ name: T39 · Not now on the agreement after the offer
     commands:
       - tapOn: "http://.*:${PORT || '8081'}"
 - extendedWaitUntil:
-    visible: "Get started"
+    visible: "Find my style"
     timeout: 90000
-- tapOn: "Get started"
+- tapOn: "Find my style"
 - extendedWaitUntil:
     visible: "Is this your style\\?"
     timeout: 10000
@@ -28,14 +28,13 @@ name: T39 · Not now on the agreement after the offer
     visible: "About you"
     timeout: 10000
 - tapOn: "22–25"
-# #506: no name typed, so Skip goes on (Continue waits for a name).
-- tapOn: "Skip"
+- tapOn: "Finish setup"
 - extendedWaitUntil:
-    visible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+    visible: "Check your first outfit.*"
     timeout: 15000
 - tapOn:
-    text: "Check my fit\\. Opens the camera\\."
-    below: "Want to check a fit now\\?.*"
+    text: "Check my fit"
+    below: "Check your first outfit.*"
     index: 0
 - extendedWaitUntil:
     visible: "Before your first fit check"
@@ -43,28 +42,28 @@ name: T39 · Not now on the agreement after the offer
 - assertNotVisible: "Take photo"
 - tapOn: "Not now"
 - extendedWaitUntil:
-    visible: "Turn on fit checks"
+    visible: ".*Fit checks are off.*"
     timeout: 10000
-- assertVisible: "Review and turn on"
-- assertVisible: ".*Send me a fit\\. I'll score it and start your closet\\."
-- assertVisible: "Want to check a fit now\\? Stand back so your shoes are in the shot\\. Not dressed for it\\? Later works\\."
+- assertNotVisible: "Review and turn on"
+- assertNotVisible: "Check your first outfit.*"
+- assertVisible: "See an example check"
 - assertNotVisible: "Later"
 # The offer's own Check my fit is gone: only the accessory's is left.
 - assertNotVisible:
-    text: "Check my fit\\. Opens the camera\\."
+    text: "Check my fit"
     index: 1
 - assertNotVisible: "Take photo"
 
-# The camera again, from the accessory: the agreement again, Not now again, still one "Turn on fit checks".
-- tapOn: "Check my fit\\. Opens the camera\\."
+# The camera again, from the accessory: the agreement again, Not now again, still one ".*Fit checks are off.*".
+- tapOn: "Check my fit"
 - extendedWaitUntil:
     visible: "Before your first fit check"
     timeout: 10000
 - tapOn: "Not now"
 - extendedWaitUntil:
-    visible: "Turn on fit checks"
+    visible: ".*Fit checks are off.*"
     timeout: 10000
 - assertNotVisible:
-    text: "Turn on fit checks"
+    text: ".*Fit checks are off.*"
     index: 1
 - assertNotVisible: "Take photo"

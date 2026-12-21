@@ -18,8 +18,7 @@ import { advance, byId, flush, getId, type Node } from './t39ScreenMocks';
 /** A `random` whose first number makes newSeed (1 + floor(random() × 0x7FFFFFFE)) give exactly `seed`. */
 export const seedRandom = (seed: number) => () => (seed - 1 + 0.5) / 0x7ffffffe;
 
-/** SG1.4 (#503): card 1's teaching overlay, word for word, and the per-install flag the tests read and write: the
- *  overlay is taught (never shown again) once kv `onboarding.swipeTaught` holds any value; dismissing it writes one. */
+/** Regression check for the old blocking overlay. */
 export const TEACH = "Swipe right if it's your style, left if it's not.";
 export const TAUGHT_KEY = 'onboarding.swipeTaught';
 
@@ -42,7 +41,7 @@ export interface GameSetUp {
   savedWords?: string;
   peek?: 0 | 1;
   /** The swipe was taught on an earlier game (kv onboarding.swipeTaught set). Default true; false = a fresh install,
-   *  where card 1 shows SG1.4's overlay. */
+   *  where card 1 can lean once. */
   taught?: boolean;
 }
 
@@ -108,44 +107,9 @@ export async function pressId(id: string): Promise<void> {
 /** The overlay's words on screen (SG1.4). */
 export const teachShown = () => screen.queryAllByText(TEACH).length > 0;
 
-/** One tap on card 1's overlay (SG1.4): on its words, or, when the words carry no press of their own, a press and
- *  release with no movement on the card (its responder handlers). Returns 1 (the tap), or 0 when no overlay shows. */
-export async function dismissTeach(): Promise<number> {
-  if (!teachShown()) return 0;
-  await fireEvent.press(screen.getAllByText(TEACH)[0] as never);
-  await flush();
-  if (teachShown() && byId('game-card')) {
-    const card = getId('game-card');
-    const target = [card, ...card.queryAll((n) => typeof n.type === 'string')].find((n) => typeof n.props.onResponderGrant === 'function');
-    if (target) {
-      const touch = { pageX: 200, pageY: 300, locationX: 200, locationY: 300, identifier: 0, timestamp: 1, target: 1 };
-      const ev = (active: boolean) => ({
-        nativeEvent: { ...touch, touches: active ? [touch] : [], changedTouches: [touch] },
-        touchHistory: {
-          numberActiveTouches: active ? 1 : 0, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 1,
-          touchBank: [{ touchActive: active, startPageX: 200, startPageY: 300, startTimeStamp: 1, currentPageX: 200, currentPageY: 300, currentTimeStamp: 1, previousPageX: 200, previousPageY: 300, previousTimeStamp: 1 }],
-        },
-        persist() {}, preventDefault() {}, stopPropagation() {}, isDefaultPrevented: () => false, isPropagationStopped: () => false,
-      });
-      const call = (name: string, e: unknown) => (target.props[name] as ((x: unknown) => unknown) | undefined)?.(e);
-      await act(async () => {
-        if (call('onStartShouldSetResponder', ev(true)) === true) {
-          call('onResponderGrant', ev(true));
-          call('onResponderRelease', ev(false));
-        }
-      });
-      await flush();
-    }
-  }
-  if (teachShown()) throw new Error('dismissTeach: one tap left the overlay up');
-  return 1;
-}
-
-/** Plays the mounted StyleGameScreen through its buttons: Me on the first `me` cards, Not me on the rest, then the
- *  ranking's left card while it shows. On a fresh install it first taps card 1's overlay away (SG1.4). Returns the
- *  number of presses, that tap included. */
+/** Count the actual button presses through the cards and comparisons. */
 export async function playStyleGame(o: { me: number }): Promise<number> {
-  let presses = await dismissTeach();
+  let presses = 0;
   for (let i = 0; i < 8; i++) {
     await pressId(i < o.me ? 'game-me' : 'game-notme');
     presses++;

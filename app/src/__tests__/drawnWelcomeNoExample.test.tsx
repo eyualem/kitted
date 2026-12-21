@@ -17,9 +17,9 @@ jest.mock('@/services/readingSource/demoReadings', () => {
 
 const life = setUpT38Tests();
 const TITLE = 'Look put together.\nWithout trying\ntoo hard.';
-const BODY = 'Send a fit. Get a score out of 10 and the two or three moves that raise it.';
+const BODY = 'Send an outfit photo. Get a score out of 10 and one change to try.';
 const INTRO = "Here's an example check. This is what you'll get.";
-const NOTE = 'A drawn example, scored by the same code as your photos. Nothing was sent.';
+const NOTE = 'Drawn example. Nothing sent or saved.';
 
 it('OS1.1 · with no example (engine null) Welcome still shows no photo and its buttons work', async () => {
   expect(welcomeExample()).toBeNull();
@@ -44,7 +44,7 @@ it('OS1.1 · with no example (engine null) Welcome still shows no photo and its 
   await press(screen.getByText('See an example check'));
   expect(router.push).toHaveBeenLastCalledWith('/onboarding/example');
   expect(life.watch.writes).toEqual([]);
-  await press(screen.getByText('Get started'));
+  await press(screen.getByText('Find my style'));
   expect(await mockT38.store.getKv('onboarding.step')).toBe('looks');
   expect(router.push).toHaveBeenLastCalledWith('/onboarding/looks');
   expect(router.push).toHaveBeenCalledTimes(2);
@@ -60,7 +60,7 @@ it('OS2.1 · with no example the Example check shows the intro and the caption o
   expect(byId('example-math')).toBeNull();
   expect(screen.queryAllByTestId('garment-art')).toHaveLength(0);
   expectNoPhoto();
-  await press(within(screen.getByTestId('example-dock')).getByText('Get started'));
+  await press(within(screen.getByTestId('example-dock')).getByText('Find my style'));
   expect(router.push).toHaveBeenCalledWith('/onboarding/looks');
   await r.unmount();
   await mount(<ExampleCheckScreen mode="sheet" />);

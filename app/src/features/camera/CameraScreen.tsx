@@ -5,12 +5,10 @@
 // in (SimulatedPreview) and the shutter "shoots" it. Guidance (DECISIONS-LOG #100): the tip pill
 // follows guidance.ts (light, framing, distance, motion), offers the flash when it's dark and is
 // spoken in Propped; after a capture or a library pick a quick check opens the S3 panel when the
-// photo is too dark, blurry or backlit (Retake / Use anyway) or can't be sent (no person, a face
-// we can't hide). Otherwise the cover closes and the check starts; the photo is prepped on the
-// phone before anything is sent (05 §P3 C).
+// photo is too dark or blurry. Every frame waits for a decision, including clear photos.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { File } from 'expo-file-system';
+import { AccessibilityInfo, AppState, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { discardTempPhoto } from '@/services/tempPhoto';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -19,7 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, IconButton, KButton, KText, Numeral, cameraScrims, fixed, opacity, size, space, useTheme } from '@/design-system';
+import { CONTROL_TEXT_MAX_SCALE, Icon, IconButton, KButton, KText, Numeral, cameraScrims, fixed, opacity, size, space, useTheme } from '@/design-system';
 import { store } from '@/data/db';
 import { demoPhoto } from '@/demo/demoPhotos';
 import type { CheckMode } from '@/features/fitcheck/machine';
@@ -31,9 +29,9 @@ import {
 import { createAutoCapture, type Phase } from './autoCapture';
 import { CAMERA_BACKGROUND, cameraFrame, flashControls } from './cameraControls';
 import { BodyOutline, LowerGuide } from './FramingOverlay';
-import { createExposureClock, createTipFilter, fitIssue, fitTip, type FitTip, type Issue } from './guidance';
-import { fitTipCopy, isSpokenTip, issueTitle } from './guidanceCopy';
-import { RetakePanel } from './RetakePanel';
+import { createExposureClock, createTipFilter, fitIssue, fitTip, type FitTip } from './guidance';
+import { fitTipCopy, isSpokenTip } from './guidanceCopy';
+import { PhotoReview, type Review } from './PhotoReview';
 import { assessLine, simFitEvent, simIssue } from './simGuide';
 import { lensFromParams, lensQuery, startCheck, type PhotoInput } from './startCheck';
 import { guideLog } from './devLog';
@@ -49,13 +47,6 @@ const isGoodTip = (tip: FitTip) => tip === 'good' || tip === 'goodFull' || tip =
 /** Problem tips are spoken at most this often (Propped), and not in the first moment after opening. */
 const SPEAK_GAP_MS = 4000;
 const SPEAK_AFTER_OPEN_MS = 1200;
-
-/** The photo under review (S3): his file (camera or library) or, on the Simulator, the bundled one. */
-interface Review {
-  photo: PhotoInput;
-  source: 'camera' | 'library';
-  issue: Issue | null;
-}
 
 export function CameraScreen() {
   const { isAccessibilitySize } = useTheme();
@@ -93,6 +84,9 @@ export function CameraScreen() {
   const [phase, setPhase] = useState<Phase>(frozen ? { kind: 'counting', n: 3 } : { kind: 'waiting' });
   const [whiteout, setWhiteout] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
+  const [armed, setArmed] = useState(false);
+  const [demoIssue, setDemoIssue] = useState(p.review);
+  const [failed, setFailed] = useState(false);
   const [checking, setChecking] = useState(false);
   // Where the bottom controls start (measured), so the body guide ends above them.
   const [controlsTop, setControlsTop] = useState<number | null>(null);
@@ -123,53 +117,88 @@ export function CameraScreen() {
     if (hasCamera) void requestCameraPermission().then(setPermission);
   }, [snap, p.camMode]);
 
-  // --- capture and the quick check (S3) ----------------------------------------------------
-  const finish = (photo: PhotoInput) => {
-    router.back();
-    void startCheck(checkMode, photo, p.parent, lens);
+  // Only the explicit send action transfers ownership of the original to startCheck.
+  const pending = useRef<PhotoInput | null>(null);
+  const mounted = useRef(true);
+  const auto = useRef<ReturnType<typeof createAutoCapture> | null>(null);
+  const autoOnRef = useRef(false);
+  const stopCapture = () => {
+    autoOnRef.current = false;
+    auto.current?.reset();
+    setArmed(false);
+    void Speech.stop();
   };
-  /** The quick check: nothing to say → the check starts; otherwise the S3 panel. */
+  const releasePhoto = () => {
+    const photo = pending.current;
+    pending.current = null;
+    if (photo && 'photoUri' in photo) discardTempPhoto(photo.photoUri);
+  };
+  useEffect(() => {
+    mounted.current = true;
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active') stopCapture();
+    });
+    return () => {
+      mounted.current = false;
+      sub.remove();
+      releasePhoto();
+    };
+  }, []);
+  const close = () => {
+    mounted.current = false;
+    stopCapture();
+    releasePhoto();
+    router.back();
+  };
+  const finish = () => {
+    if (!review || checking || (review.issue && !review.issue.allowUse) || pending.current !== review.photo) return;
+    pending.current = null;
+    router.back();
+    void startCheck(checkMode, review.photo, p.parent, lens);
+  };
   const reviewPhoto = async (photo: PhotoInput, source: Review['source']) => {
-    if (!('photoUri' in photo)) return finish(photo);
-    setReview({ photo, source, issue: null });
+    if (!mounted.current || pending.current) {
+      if ('photoUri' in photo) discardTempPhoto(photo.photoUri);
+      return;
+    }
+    stopCapture();
+    pending.current = photo;
+    busy.current = true;
+    if ('photoId' in photo) {
+      setReview({ photo, source, issue: source === 'camera' ? simIssue(demoIssue) : null });
+      return;
+    }
     setChecking(true);
-    const a = await assess(photo.photoUri, 'fit');
-    setChecking(false);
-    const issue = fitIssue(a, { needsPerson: !snap });
-    if (__DEV__) guideLog(`[guide] after the shot (${source}) → ${issue ? `${issue.reason}${issue.allowUse ? '' : ', not sendable'}` : 'fine'} · ${assessLine(a)}`);
-    if (!issue) return finish(photo);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    setReview({ photo, source, issue });
+    setReview({ photo, source, issue: null });
+    try {
+      const a = await assess(photo.photoUri, 'fit');
+      if (pending.current !== photo) return;
+      const issue = fitIssue(a, { needsPerson: !snap });
+      if (issue) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setReview({ photo, source, issue });
+    } catch {
+      if (pending.current === photo) setReview({ photo, source, issue: { reason: 'cantFrame', allowUse: false } });
+    } finally {
+      if (pending.current === photo) setChecking(false);
+    }
   };
   const discard = () => {
-    // His photo isn't used: the temporary file goes now (prep deletes it only when it's used).
-    if (review && 'photoUri' in review.photo) {
-      try {
-        new File(review.photo.photoUri).delete();
-      } catch {
-        // already gone
-      }
-    }
+    releasePhoto();
+    setDemoIssue(undefined);
     setReview(null);
     busy.current = false;
-    auto.current?.reset();
+    stopCapture();
   };
 
   const capture = async () => {
-    if (busy.current) return;
+    if (busy.current || !mounted.current) return;
+    stopCapture();
+    setFailed(false);
     busy.current = true;
-    // The shot is taken: a tip or count still being spoken is stale (#276).
-    void Speech.stop();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (!KittedCameraView) {
-      // Simulator: the bundled photo. A demo screen can ask for the panel (?review=).
-      const forced = simIssue(p.review);
-      if (forced) setReview({ photo: { photoId: SIM_PHOTO }, source: 'camera', issue: forced });
-      else {
-        if (__DEV__) void simAssess(sim.source);
-        finish({ photoId: SIM_PHOTO });
-      }
-      return;
+      if (__DEV__ && !demoIssue) void simAssess(sim.source);
+      return reviewPhoto({ photoId: SIM_PHOTO }, 'camera');
     }
     try {
       if (flash && facing === 'front') {
@@ -186,6 +215,7 @@ export function CameraScreen() {
       await reviewPhoto({ photoUri: shot.uri }, 'camera');
     } catch {
       setWhiteout(false);
+      setFailed(true);
       busy.current = false;
     }
   };
@@ -194,8 +224,6 @@ export function CameraScreen() {
     captureRef.current = capture;
   });
 
-  // --- auto 3-2-1 ------------------------------------------------------------------------
-  const auto = useRef<ReturnType<typeof createAutoCapture> | null>(null);
   useEffect(() => {
     const a = createAutoCapture({
         setTimer: (fn, ms) => setTimeout(fn, ms),
@@ -218,13 +246,13 @@ export function CameraScreen() {
     };
   }, []);
 
-  const autoOn = mode === 'propped' && !snap && p.freeze !== '1' && !simTip && !review;
-  const autoOnRef = useRef(autoOn);
+  const autoOn = armed && mode === 'propped' && !snap && !review;
   useEffect(() => {
     autoOnRef.current = autoOn;
   }, [autoOn]);
   const lastLog = useRef(0);
   const onGuide = (g: GuideEvent) => {
+    if (busy.current || !mounted.current) return;
     setGuide(g);
     const { mode: m, flash: f, counting } = live.current;
     const now = Date.now();
@@ -259,16 +287,16 @@ export function CameraScreen() {
       const h = setInterval(() => onGuide(simFitEvent(simTip, simBox)), 100);
       return () => clearInterval(h);
     }
-    if (p.review) {
+    if (demoIssue) {
       const h = setTimeout(() => void capture(), 300);
       return () => clearTimeout(h);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [simTip, p.review, simBox, snap, frozen]);
+  }, [simTip, demoIssue, simBox, snap, frozen]);
 
   // Simulator: a scripted guide over the bundled photo (no one → too close → good → 3-2-1).
   useEffect(() => {
-    if (KittedCameraView || snap || frozen || simTip || p.review) return;
+    if (KittedCameraView || snap || simTip || demoIssue || (frozen && !autoOn)) return;
     const steps: [number, GuideEvent][] = [
       [600, { state: 'tooClose', body: { ...simBox, height: simBox.height * 0.55 }, faces: [] }],
       [1800, { state: 'good', body: simBox, faces: [] }],
@@ -283,17 +311,18 @@ export function CameraScreen() {
       if (keep) clearInterval(keep);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [simBox, snap, frozen, autoOn]);
+  }, [simBox, snap, frozen, demoIssue, autoOn]);
 
   // Mirror uses the rear camera (it sees his reflection, and it's the better camera); Propped
   // faces him. A manual flip still overrides until the next mode change (DECISIONS-LOG #82).
   const switchMode = (m: Mode) => {
+    stopCapture();
     setMode(m);
     setFacing(m === 'mirror' ? 'back' : 'front');
-    auto.current?.reset();
     void store.setKv(MODE_KEY, m);
   };
   const pickFromLibrary = async () => {
+    stopCapture();
     if (!KittedCameraView) {
       // Simulator: the sample photos (they replay saved readings), with "Choose from your photos"
       // (that pick comes back here for the quick check, through libraryInbox).
@@ -306,45 +335,32 @@ export function CameraScreen() {
     busy.current = true;
     await reviewPhoto({ photoUri: uri }, 'library');
   };
-  // A photo chosen in the Simulator's sample sheet ("Choose from your photos") gets the same check.
-  useEffect(
-    () =>
-      onLibraryPick((uri) => {
-        busy.current = true;
-        void reviewPhoto({ photoUri: uri }, 'library');
-      }),
+  useEffect(() => onLibraryPick(photo => { void reviewPhoto(photo, 'library'); }),
+    // Listener stays with this cover. Only its check mode affects library assessment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+    [snap]);
   const shutter = () => {
-    if (mode === 'mirror' && timer && phase.kind === 'waiting') auto.current?.startCount();
+    if (busy.current || phase.kind === 'counting') return;
+    if (mode === 'mirror' && timer && !snap) auto.current?.startCount();
     else void capture();
   };
 
   // --- render ----------------------------------------------------------------------------
-  const tipView = review ? { icon: null, text: t('cam.checking') } : snap ? { icon: null, text: t(bottomSnap ? 'cam.bottom.tip' : 'cam.shoe.tip') } : fitTipCopy(tip);
-  const reviewUri = review && 'photoUri' in review.photo ? review.photo.photoUri : null;
-  const panel = review?.issue ? reviewPanel(review.issue) : null;
-  // The S3 panel says what's wrong; the "Checking the photo…" pill goes while it shows.
-  const panelShown = !!(review && !checking && panel);
-  // One flash control at a time (C6, #287): the pill offers it in the dark; the toggle steps aside until the pill goes.
+  if (review) return (
+    <PhotoReview review={review} mode={checkMode} checking={checking} flash={flash} onClose={close} onSend={finish}
+      onRetake={withFlash => {
+        if (withFlash) setFlash(true);
+        discard();
+        if (review.source === 'library') void pickFromLibrary();
+      }} />
+  );
+  const counting = phase.kind === 'counting';
+  const tipView = failed ? { icon: null, text: t('cam.review.failed') } : snap ? { icon: null, text: t(bottomSnap ? 'cam.bottom.tip' : 'cam.shoe.tip') } : fitTipCopy(tip);
   const timerSlot = mode === 'mirror' && !snap;
   const flashUi = flashControls({ offered: offerFlash, flash, canOffer: !review && !snap, timerSlot });
   // The free band for the body guide: under the top bar, above the mode switch and shutter.
-  const guideTop = insets.top + 3 + size.navCircle + space.s;
+  const guideTop = insets.top + 3 + Math.max(topBarH, size.navCircle) + space.s;
   const guideBottom = (controlsTop ?? height - insets.bottom - 190) - space.s;
-  function reviewPanel(issue: Issue) {
-    const lib = review?.source === 'library';
-    const withFlash = issue.reason === 'dark' && !flash && !lib;
-    const primary = lib
-      ? { title: t('cam.retake.chooseAnother'), icon: 'photo' as const, onPress: () => { discard(); void pickFromLibrary(); } }
-      : withFlash
-        ? { title: t('cam.retake.withFlash'), icon: 'flash' as const, onPress: () => { setFlash(true); discard(); } }
-        : { title: t('cam.retake.retake'), onPress: discard };
-    const use = issue.allowUse && review ? { title: t('cam.retake.useAnyway'), onPress: () => finish(review.photo) } : undefined;
-    return <RetakePanel title={issueTitle(issue, 'fit')} body={t('cam.retake.noCount')} primary={primary} secondary={use} />;
-  }
-
   if (cameraFrame(true, permission) === 'off') return <CameraOff onPick={() => void pickFromLibrary()} />;
 
   return (
@@ -365,11 +381,9 @@ export function CameraScreen() {
         <>
           <Image source={sim.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
           {/* DEMO: the bundled photo stays bright; the dark demo states dim it like a dark room would. */}
-          {simTip === 'dark' || simTip === 'darkFlash' || p.review === 'dark' ? <View style={[StyleSheet.absoluteFill, { backgroundColor: fixed.demoDim }]} /> : null}
+          {simTip === 'dark' || simTip === 'darkFlash' || demoIssue === 'dark' ? <View style={[StyleSheet.absoluteFill, { backgroundColor: fixed.demoDim }]} /> : null}
         </>
       )}
-
-      {reviewUri ? <Image source={{ uri: reviewUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} /> : null}
 
       <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: cameraScrims.top }]} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: cameraScrims.bottom }]} pointerEvents="none" />
@@ -382,18 +396,14 @@ export function CameraScreen() {
 
       {/* Top bar */}
       <View style={[styles.topBar, { top: insets.top + 3 }]} onLayout={(e) => setTopBarH(e.nativeEvent.layout.height)}>
-        <IconButton icon="close" variant="glass" diameter={44} label={t('cam.a11y.close')} onPress={() => router.back()} />
-        {panelShown ? (
-          <View style={styles.tipSpacer} />
-        ) : (
+        <IconButton icon="close" variant="glass" diameter={44} label={t('cam.a11y.close')} onPress={close} />
           <View style={styles.tip} accessibilityLiveRegion="polite">
             {tipView.icon ? <Icon name={tipView.icon} size="small" color={tipView.icon === 'checkFilled' ? fixed.good : fixed.indigo} /> : null}
             <KText variant="subheadline" weight="600" color={fixed.indigo} style={{ flexShrink: 1 }} numberOfLines={isAccessibilitySize ? 0 : 2}>
               {tipView.text}
             </KText>
           </View>
-        )}
-        {timerSlot ? (
+        {counting ? <View style={styles.slot} /> : timerSlot ? (
           <IconButton icon="timer" variant="glass" diameter={44} label={timer ? t('cam.timer.on') : t('cam.timer.off')} onPress={() => setTimer(!timer)} />
         ) : flashUi.toggle ? (
           <IconButton icon={flash ? 'flash' : 'flashOff'} variant="glass" diameter={44} label={t(flash ? 'cam.a11y.flashOn' : 'cam.a11y.flashOff')} onPress={() => setFlash(!flash)} />
@@ -402,7 +412,7 @@ export function CameraScreen() {
         )}
       </View>
 
-      {tip === 'shortMirror' && mode === 'mirror' && !snap && !review && !flashUi.offer ? (
+      {!counting && tip === 'shortMirror' && mode === 'mirror' && !snap && !review && !flashUi.offer ? (
         <View style={[styles.offerWrap, { top: insets.top + 3 + topBarH + 8 }]}>
           <Pressable onPress={() => switchMode('propped')} accessibilityRole="button" style={({ pressed }) => [styles.offer, { opacity: pressed ? opacity.pressed : 1 }]}>
             <KText variant="subheadline" weight="600" color={fixed.white}>
@@ -412,7 +422,7 @@ export function CameraScreen() {
         </View>
       ) : null}
 
-      {flashUi.offer ? (
+      {!counting && flashUi.offer ? (
         <View style={[styles.offerWrap, { top: insets.top + 3 + topBarH + 8 }]}>
           <Pressable onPress={() => setFlash(true)} accessibilityRole="button" style={({ pressed }) => [styles.offer, { opacity: pressed ? opacity.pressed : 1 }]}>
             <Icon name="flash" size="small" color={fixed.white} />
@@ -442,7 +452,7 @@ export function CameraScreen() {
 
       {/* Bottom controls */}
       <View style={[styles.bottom, { bottom: insets.bottom + 5 }]} onLayout={(e) => setControlsTop(e.nativeEvent.layout.y)}>
-        {recheckNote && !panelShown ? (
+        {recheckNote && !counting ? (
           <View style={styles.recheckNote} accessible accessibilityLabel={`${recheckNote.title}. ${recheckNote.body}`}>
             <KText variant="subheadline" weight="600" color={fixed.white}>
               {recheckNote.title}
@@ -452,7 +462,20 @@ export function CameraScreen() {
             </KText>
           </View>
         ) : null}
+        {counting || armed ? (
+          <Pressable accessibilityRole="button" style={styles.autoButton} onPress={stopCapture}>
+            <KText variant="headline" color={fixed.indigo} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ flexShrink: 1, textAlign: 'center' }}>{t(counting ? 'cam.auto.cancel' : 'cam.auto.stop')}</KText>
+          </Pressable>
+        ) : null}
+        {armed && !counting ? <View style={styles.caption}><KText variant="subheadline" color={fixed.white} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE}>{t('cam.auto.waiting')}</KText></View> : null}
+        {!counting && !armed ? <>
         {!snap ? (
+          <>
+          <View style={styles.caption}>
+            <KText variant="subheadline" weight="600" color={fixed.white} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ textAlign: 'center' }}>
+              {t(mode === 'propped' ? 'cam.auto.ready' : timer ? 'cam.mirror.timed' : 'cam.mirror.manual')}
+            </KText>
+          </View>
           <View style={styles.modeSwitch} accessibilityRole="tablist" accessibilityLabel={t('cam.a11y.mode')}>
             {(['propped', 'mirror'] as const).map((m) => (
               <Pressable
@@ -465,12 +488,19 @@ export function CameraScreen() {
                 hitSlop={{ top: 6, bottom: 6 }}
                 style={[styles.modeSeg, mode === m && { backgroundColor: fixed.lightPill }]}
               >
-                <KText variant="subheadline" weight="600" color={mode === m ? fixed.indigo : fixed.modeSwitchLabel}>
+                <KText variant="subheadline" weight="600" maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} color={mode === m ? fixed.indigo : fixed.modeSwitchLabel}>
                   {t(m === 'propped' ? 'cam.mode.propped' : 'cam.mode.mirror')}
                 </KText>
               </Pressable>
             ))}
           </View>
+          {mode === 'propped' ? (
+            <Pressable accessibilityRole="button" style={styles.autoButton} onPress={() => { setFailed(false); setArmed(true); }}>
+              <Icon name="timer" size={18} color={fixed.indigo} />
+              <KText variant="headline" color={fixed.indigo} maxFontSizeMultiplier={CONTROL_TEXT_MAX_SCALE} style={{ flexShrink: 1, textAlign: 'center' }}>{t('cam.auto.start')}</KText>
+            </Pressable>
+          ) : null}
+          </>
         ) : null}
         <View style={styles.controls}>
           {!snap ? <IconButton icon="photo" variant="glass" diameter={52} label={t('cam.a11y.library')} onPress={() => void pickFromLibrary()} /> : <View style={{ width: 52 }} />}
@@ -484,10 +514,10 @@ export function CameraScreen() {
           </Pressable>
           <IconButton icon="flip" variant="glass" diameter={52} label={t('cam.a11y.flip')} onPress={() => setFacing(facing === 'front' ? 'back' : 'front')} />
         </View>
+        </> : null}
       </View>
 
       {whiteout ? <View style={[StyleSheet.absoluteFill, { backgroundColor: fixed.white }]} pointerEvents="none" /> : null}
-      {review && !checking ? panel : null}
     </View>
   );
 }
@@ -585,10 +615,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.button, paddingHorizontal: 14, borderRadius: size.button / 2, backgroundColor: fixed.offerPill,
     borderWidth: 1, borderColor: fixed.offerPillBorder,
   },
-  bottom: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.xl, paddingBottom: 34 },
-  recheckNote: { alignItems: 'center', gap: 2, maxWidth: 320, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: 16, backgroundColor: fixed.modeSwitchBacking, marginBottom: -space.m },
-  modeSwitch: { flexDirection: 'row', padding: space.xs, borderRadius: 20, backgroundColor: fixed.modeSwitchBacking },
-  modeSeg: { paddingVertical: 6, paddingHorizontal: space.l, borderRadius: 16, minHeight: 32, justifyContent: 'center' },
+  bottom: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.s, paddingBottom: 12 },
+  caption: { backgroundColor: fixed.photoTag, borderRadius: 18, paddingHorizontal: space.m, paddingVertical: space.s, maxWidth: '92%' },
+  autoButton: { alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: space.s, backgroundColor: fixed.white, paddingHorizontal: space.l, paddingVertical: space.s, minHeight: 46, maxWidth: '92%', borderRadius: 24 },
+  recheckNote: { alignItems: 'center', gap: 2, maxWidth: 320, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: 16, backgroundColor: fixed.modeSwitchBacking, marginBottom: 0 },
+  modeSwitch: { maxWidth: '94%', flexDirection: 'row', padding: space.xs, borderRadius: 20, backgroundColor: fixed.modeSwitchBacking },
+  modeSeg: { flexShrink: 1, paddingVertical: 6, paddingHorizontal: space.m, borderRadius: 16, minHeight: 32, justifyContent: 'center' },
   controls: { alignSelf: 'stretch', paddingHorizontal: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   shutter: { width: 88, height: 88, borderRadius: 44, borderWidth: 4, borderColor: fixed.white, alignItems: 'center', justifyContent: 'center' },
   shutterDisc: { width: 70, height: 70, borderRadius: 35, backgroundColor: fixed.white },
