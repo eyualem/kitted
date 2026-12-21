@@ -25,7 +25,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
 - extendedWaitUntil:
     visible: "Find my style"
     timeout: 90000
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Continue free"
 
 # Tap 1.
@@ -40,7 +40,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
 - assertNotVisible: ".*Good pick.*"
 - assertNotVisible: "Which of these would you actually wear\\? Tap up to 3\\."
 - assertNotVisible: "Before your first fit check"
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 - assertVisible: "Step 2 of 3"
@@ -80,7 +80,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
     timeout: 10000
 - assertNotVisible:
     id: "rank-pick-left"
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Continue free"
 # Tap 13.
 - tapOn: "Continue"
@@ -94,7 +94,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
 - assertNotVisible: ".*Good pick.*"
 - assertNotVisible: "Not sure yet"
 - assertNotVisible: "Before your first fit check"
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 - assertNotVisible: "Skip"
@@ -103,14 +103,15 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
     enabled: false
 # Tap 14.
 - tapOn: "22–25"
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 
 - assertVisible:
     text: "Finish setup"
     enabled: false
-- assertVisible: "Add your first name, or skip for now\\."
+# "Add your first name, or skip for now." shows above Finish setup but is hidden from VoiceOver (it is Finish setup's hint),
+# so Maestro can't read it; T39-setupScreens.test.tsx checks the text and the hint.
 # Tap 15.
 - tapOn: "Skip for now"
 - extendedWaitUntil:
@@ -129,7 +130,7 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
     visible: "T39 · this never appears"
     timeout: 3000
     optional: true
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Opening the camera sends nothing.*"
 
 # Tap 16: the card's Check my fit (the first of the two "Check my fit" buttons; the accessory's is below it).
@@ -144,14 +145,14 @@ name: T39 · fresh install to a live camera (3 Yes's; 17 taps at most)
 - assertVisible: "Agree and open camera"
 - assertVisible: "Not now"
 - assertNotVisible: "Kit: .*"
-- assertNotVisible: "Take photo"
+- assertNotVisible: "Start auto capture"
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"
 
-# Tap 17.
+# Tap 17. The camera opens in Propped, whose main button is "Start auto capture" since the interface review (log #541; was "Take photo").
 - tapOn: "Agree and open camera"
 - extendedWaitUntil:
-    visible: "Take photo"
+    visible: "Start auto capture"
     timeout: 10000
 - assertNotVisible: "Continue free"
 - assertNotVisible: "Up to .* checks a day\\.[\\s\\S]*"

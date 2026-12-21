@@ -81,15 +81,16 @@ name: CB1.1–CB1.4 · Closet without Outfits (switch off)
 - assertNotVisible: ".*More relaxed.*"
 
 # CB1.2 · 171: Kit's buy card keeps its tag, name and price, and has no outfits line.
+# Since T69 (v16 scoring, Nov 18) the demo closet's next best buy is dark straight jeans (v15: brown work boots).
 - runFlow:
     file: ../common/open-demo.yaml
     env:
       SCREEN: "171"
 - extendedWaitUntil:
-    visible: "Next buy\\. Brown work boots\\..*"
+    visible: "Next buy\\. Dark straight jeans\\..*"
     timeout: 90000
 - assertNotVisible: ".*outfits with what you own.*"
-- assertVisible: "Next buy\\. Brown work boots\\. \\$50–70\\."
+- assertVisible: "Next buy\\. Dark straight jeans\\. \\$50–60\\."
 
 # CB1.4 · 25: the morning card. Swap one opens the swap; Wear this logs the day with Undo; Undo puts it back.
 # The toast lasts 5 seconds and each Maestro step takes about one, so Undo gets its own launch and is tapped at once.
