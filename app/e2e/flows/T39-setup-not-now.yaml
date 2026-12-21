@@ -41,10 +41,7 @@ name: T39 · Not now on the agreement after the offer
     visible: "Before your first fit check"
     timeout: 10000
 - assertNotVisible: "Take photo"
-# The agreement's Not now, not Kit's name ask in the chat behind it (SY4.5).
-- tapOn:
-    text: "Not now"
-    below: "Before your first fit check"
+- tapOn: "Not now"
 - extendedWaitUntil:
     visible: ".*Fit checks are off.*"
     timeout: 10000
@@ -63,10 +60,7 @@ name: T39 · Not now on the agreement after the offer
 - extendedWaitUntil:
     visible: "Before your first fit check"
     timeout: 10000
-# The agreement's Not now, not Kit's name ask in the chat behind it (SY4.5).
-- tapOn:
-    text: "Not now"
-    below: "Before your first fit check"
+- tapOn: "Not now"
 - extendedWaitUntil:
     visible: ".*Fit checks are off.*"
     timeout: 10000

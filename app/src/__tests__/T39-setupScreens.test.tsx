@@ -64,7 +64,7 @@ const LOOKS_AX = [{ scheme: 'light' as const, ax: false }, { scheme: 'dark' as c
 const isDisabled = (n: Node) => (n.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true || n.props['aria-disabled'] === true;
 const isSelected = (n: Node) => (n.props.accessibilityState as { selected?: boolean } | undefined)?.selected === true || n.props['aria-selected'] === true;
 const continueBtn = () => within(getId('about-continue') as never).getByRole('button') as unknown as Node;
-// SY4.5: Skip for now, under Finish setup while an adult range waits for a name.
+// SY4.1: Skip for now, under Finish setup while an adult range waits for a name.
 const skipBtn = () => within(getId('about-skip-name') as never).getByRole('button') as unknown as Node;
 const rowLabel = (id: string, label: string) => getId(id).queryAll((x) => x.type === 'Text' && textOf(x) === label)[0]!;
 const bubbles = () => [(StylistMessage as unknown as jest.Mock).mock.calls.length, (UserBubble as unknown as jest.Mock).mock.calls.length, screen.queryAllByTestId('mock-stylist-message').length, screen.queryAllByTestId('mock-user-bubble').length];
@@ -438,8 +438,6 @@ describe('OS4.2 · the name', () => {
       await press(blank ? skipBtn() : continueBtn());
       const p = await profile();
       expect([c.typed, p?.name, p?.ageBand]).toEqual([c.typed, c.name, '22-25']);
-      // Only Skip for now marks the skip; a name through Finish setup never starts Kit's ask.
-      expect([c.typed, (await mockT39.store.getKv('nameAsk.skippedAt')) !== null]).toEqual([c.typed, blank]);
       expect(router.replace).toHaveBeenCalledWith('/');
       await r.unmount();
     }
@@ -691,8 +689,6 @@ describe('SY4.1 · the name field', () => {
     await advance(5000);
     expect(router.replace).toHaveBeenCalledWith('/');
     expect([(await profile())?.name, (await profile())?.ageBand]).toEqual([null, '18-21']);
-    // SY4.5: the skip lets Kit ask once in Stylist.
-    expect(await mockT39.store.getKv('nameAsk.skippedAt')).not.toBeNull();
     await r.unmount();
 
     // No name field on Restore.

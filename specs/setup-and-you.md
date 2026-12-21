@@ -64,7 +64,7 @@ Removed with the tips: there's nothing left to replay. Help & about has no `Show
 
 ## SY4. The name (before launch)
 - Below the age choices on About you, show “What should Kit call you?” with the placeholder “First name”. Keep the keyboard closed until the field is tapped (#536).
-- Nudge, then Kit asks (Dec 21, the founder's yes in chat: “Nudge plus Kit asks”, #542): with an adult range picked and the name blank, Finish setup waits, the hint says “Add your first name, or skip for now.”, and a `Skip for now` link under the button finishes setup without one. Skipped, Kit's hello in Stylist carries one field, “What should I call you?”, with `Save` and `Not now` (Save shows “Kit will call you {name}.”). Either answer ends the ask on this phone for good; it never shows in Past chats or once he has a name. Restore has no name field and never waits for one.
+- The nudge (Dec 21, the founder's yes in chat, #542, #543): with an adult range picked and the name blank, Finish setup waits, the hint says “Add your first name, or skip for now.”, and a `Skip for now` link under the button finishes setup without one. Stylist never asks for the name afterwards (Style profile → Basics still sets it). Restore has no name field and never waits for one.
 - Trimmed; up to 30 characters **(assumed)**; blank means no name.
 - Style profile → Basics gets a `Name` row to change or clear it (the same placeholder).
 - Used only in code-written lines (F1.5); never sent to Google, OpenAI or PostHog; Kit's AI answers never say it. Signing in with Apple fills an empty one with Apple's first name (F1.4, built with sign-in).
@@ -127,7 +127,6 @@ Removed with the tips: there's nothing left to replay. Help & about has no `Show
 
 **SY4. The name**
 - SY4.1 The name stays skippable. With an adult range and a blank name, Finish setup is off and `Skip for now` finishes setup; a name turns Finish setup on. Under 18 and restore never wait for a name.
-- SY4.5 Skipped, Kit's hello shows the ask until Save (with a name) or Not now; then never again on this phone. It never shows when he has a name or in Past chats; Save puts the name on his profile (SY4.2).
 - SY4.2 A name is saved trimmed, at most 30 characters; spaces only means no name.
 - SY4.3 Style profile → Basics changes or clears the name; clearing it changes the greetings back (F1.4).
 - SY4.4 No request to the server (fit check, question, any other) carries the name (a test over every request builder).

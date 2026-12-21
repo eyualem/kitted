@@ -27,7 +27,6 @@ import { AccountOfferCard } from '@/features/account/AccountOfferCard';
 import { AboutYouCard } from '@/features/aboutYou/AboutYouCard';
 import { NoConsentCard, OfferReply } from '@/features/onboarding/NoConsentCard';
 import { FirstCheckOfferCard } from '@/features/onboarding/FirstCheckOfferCard';
-import { NameAsk } from '@/features/onboarding/NameAsk';
 import { InviteCard } from '@/features/finish/InviteCard';
 import { NotifyAskCard } from '@/features/finish/NotifyAskCard';
 import { retryQuestion } from './ask';
@@ -113,10 +112,7 @@ export function ThreadRow({ item, hello, offerReply, pending, readOnly = false, 
     <StylistMessage
       showHeader={item.showWho}
       footer={
-        // SY4.5: Kit's hello carries the one-time "What should I call you?" when he skipped the name (never in Past chats).
-        m.payload.aiNote && !readOnly ? (
-          <NameAsk />
-        ) : attached ? (
+        attached ? (
           <AskAttachment m={m} readOnly={readOnly} />
         ) : item.newest && m.chips.length > 0 ? (
           <View style={{ paddingTop: 6 }}>

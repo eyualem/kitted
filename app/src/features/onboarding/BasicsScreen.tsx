@@ -1,5 +1,5 @@
 // OS4 · Age is required. A name follows the age list on first run only: Finish setup waits for it, with Skip for now
-// under the button (SY4.5, the founder's "Nudge plus Kit asks", Dec 21); a skip has Kit ask once in Stylist.
+// under the button (the founder, Dec 21: the nudge on this step only; Kit doesn't ask again in Stylist).
 // Restore uses the same age check and continues to the account restore screen.
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,7 +16,6 @@ import { setAgeBlocked, setOnboarded } from '@/state/appGate';
 import { parseRestoreParam, signOut } from '@/features/account/account';
 import { AGE_CHOICES, ageChoiceLabel, ageChoiceSpoken, ageChoiceTestID, cleanName, EMPTY_ABOUT, finishSetup, NAME_MAX, saveAbout, type AboutDraft, type AgeChoice } from './aboutStep';
 import { loadDraft } from './basics';
-import { markNameSkipped } from './nameAskState';
 import { ChoiceList, type Choice } from './ChoiceList';
 import { OnboardingNav } from './OnboardingNav';
 
@@ -69,7 +68,7 @@ export function BasicsScreen() {
     void saveAbout(store, next).catch((e: unknown) => console.error('[about] draft save failed', e));
   };
 
-  const done = async (skipped = false) => {
+  const done = async () => {
     if (about.age === null || busy) return;
     if (about.age === 'under18') {
       // The block is for good (it outlives "Delete all my data"), so a mis-tap gets one chance to change (#276).
@@ -93,8 +92,6 @@ export function BasicsScreen() {
     setBusy(true);
     try {
       await finishSetup(store, sessionClock.nowMs(), newId);
-      // SY4.5: only a skip lets Kit ask for the name once in Stylist.
-      if (skipped) await markNameSkipped(store, sessionClock.nowMs());
       await setOnboarded(true);
       // The gate swaps the onboarding stack for the tabs; "/" sends him through it to Stylist.
       router.replace('/');
@@ -184,7 +181,7 @@ export function BasicsScreen() {
         </View>
         {needsName ? (
           <View testID="about-skip-name" style={styles.skip}>
-            <TextLink title={t('onb.about.skipName')} color="ink2" onPress={() => void done(true)} />
+            <TextLink title={t('onb.about.skipName')} color="ink2" onPress={() => void done()} />
           </View>
         ) : null}
       </View>
