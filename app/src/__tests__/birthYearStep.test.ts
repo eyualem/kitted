@@ -24,7 +24,7 @@ describe('the birth-year step (BY)', () => {
     // An older draft's fit is still saved (BY6) but not echoed.
     expect(basicsEcho({ fit: 'relaxed', birthYear: 2005 })).toBe('Born in 2005');
     expect(CONSENT_VERSION).toBe('2');
-    expect(t('onb.consent.sent3')).toMatch(/the fit you like if you gave it/);
+    expect(t('onb.consent.sent3')).toMatch(/preferred fit/); // kept by the founder Dec 21 (log #540)
   });
 
   test('BY5: a setup finished on the new step saves no height, build or fit', async () => {
