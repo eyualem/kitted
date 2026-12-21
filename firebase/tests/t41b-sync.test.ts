@@ -98,6 +98,8 @@ async function signedInPhone() {
     account: async () => ({ uid }),
     firebaseUser: async () => ({ uid, isAnonymous: false }),
     allowed: () => true,
+    // The age is answered and he's 18+ (backup.ts waits for it since ee48b879).
+    ready: () => true,
     online: () => true,
     nowMs: () => Date.now(),
     deviceId: async () => 'dev-a',

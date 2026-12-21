@@ -110,21 +110,22 @@ name: SY1 · You is the settings home
 - assertNotVisible: "Manage subscription"
 - assertNotVisible: "Restore purchases"
 - assertNotVisible: "Notifications"
-- assertNotVisible: "Back up and sync.*"
+- assertNotVisible: "Back up your fits.*"
 - assertNotVisible: "Report a wrong score"
 - assertNotVisible: "Contact support"
 - assertNotVisible: "Privacy policy"
 - assertNotVisible: "Terms of use"
-# Demo 141 (accounts on, signed out): the Account row sits above Appearance.
+# Demo 141 (accounts on, signed out): the Account row sits above Appearance. Its words are `Back up your fits` since T41
+# (specs/sign-in-and-backup.md SB1.4; earlier drafts said "Back up and sync").
 - runFlow:
     file: ../common/open-demo.yaml
     env:
       SCREEN: "141"
 - extendedWaitUntil:
-    visible: "Back up and sync, Off · on this iPhone only"
+    visible: "Back up your fits, Off · on this iPhone only"
     timeout: 90000
 - assertVisible:
-    text: "Back up and sync, Off · on this iPhone only"
+    text: "Back up your fits, Off · on this iPhone only"
     above:
       text: "Appearance, System"
 - assertVisible:

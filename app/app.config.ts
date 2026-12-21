@@ -66,6 +66,14 @@ requireFirebaseKey(easProfile, process.env.EXPO_PUBLIC_FIREBASE_API_KEY);
 
 const apple = appleSettings(APPLE, easProfile);
 
+/** KITTED_NO_APPLE_SIGNIN=1 (eas.json "production-no-signin"): a TestFlight build without Sign in with Apple, for when
+ *  EAS's App Store profile predates the capability (Dec 21: the Nov 9 profile lacks it, and refreshing it needs the
+ *  founder's Apple login). Sign-in is off in the app anyway (ACCOUNTS_BUILT). Never for an App Store release. */
+const noAppleSignIn = process.env.KITTED_NO_APPLE_SIGNIN === '1';
+const entitlements = noAppleSignIn
+  ? Object.fromEntries(Object.entries(apple.entitlements).filter(([key]) => key !== SIGN_IN_WITH_APPLE))
+  : apple.entitlements;
+
 /** One collected-data entry: used only for the app to work, never for tracking. */
 function collected(type: string, linked: boolean) {
   return {
@@ -129,7 +137,7 @@ const config: ExpoConfig = {
         collected('NSPrivacyCollectedDataTypeCoarseLocation', false),
       ],
     },
-    entitlements: apple.entitlements,
+    entitlements,
   },
   android: {
     package: 'com.trykitted.kitted',
@@ -159,7 +167,7 @@ const config: ExpoConfig = {
     ['@react-native-google-signin/google-signin', { iosUrlScheme: 'com.googleusercontent.apps.1069635510987-h35362quu682rbpvvsdhqdkp4ic295v9' }],
     // Continue with Apple (T41): the native module. The entitlement itself is in appleSettings (every build, paid team or
     // not). The package needs the founder's next npm install; scripts/check-release-app.js expects the entitlement.
-    'expo-apple-authentication',
+    ...(noAppleSignIn ? ['./plugins/withoutAppleSignIn.js'] : ['expo-apple-authentication']),
     ['expo-secure-store', { faceIDPermission: false }], // no Face ID in Kitted; keeps NSFaceIDUsageDescription out (05 T29)
     // PHPicker needs no Photos permission (09 §3). cameraPermission must be the SAME string as
     // NSCameraUsageDescription above: `false` deletes that key, and iOS then kills the app the

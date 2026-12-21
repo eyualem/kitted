@@ -41,6 +41,12 @@
       "ios": {
         "buildConfiguration": "Release"
       }
+    },
+    "production-no-signin": {
+      "extends": "production",
+      "env": {
+        "KITTED_NO_APPLE_SIGNIN": "1"
+      }
     }
   },
   "submit": {
