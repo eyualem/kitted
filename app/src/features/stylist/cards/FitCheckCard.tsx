@@ -627,11 +627,12 @@ function ScoredCard({ row, wxTip, asked, readOnly }: { row: FitCheckRow; wxTip: 
 function LensTagline({ row, left, occasionHere = true, readOnly = false }: { row: FitCheckRow; left: string; occasionHere?: boolean; readOnly?: boolean }) {
   if (!occasionHere) return <MonoLabel>{left}</MonoLabel>;
   // Past chats: the occasion it was scored for, as a plain label (no tray, so an old check can't be re-scored).
-  if (readOnly) return <TagLine left={left} right={occasionLabel(row.occasion)} />;
+  if (readOnly) return <TagLine left={left} right={occasionLabel(row.occasion)} rightIcon="tag" />;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
       <MonoLabel>{left}</MonoLabel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="tag" size="small" weight="semibold" color="ink2" scalesWithText />
         <MorphPicker
           plain
           label={occasionLabel(row.occasion)}
