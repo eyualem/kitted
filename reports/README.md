@@ -6,6 +6,7 @@ Reports explain and recommend; they never hold live status (that's `plan.md`) or
 
 | Date | Report | Cloud copy |
 | --- | --- | --- |
+| 2026-12-21 | [Kitted interface review and proposed improvements](2026-12-21-kitted-interface-review.md) | none yet |
 | 2026-11-20 | [Graphic pieces beyond the tee: where "graphic" is handled, what was built, and the scoring, privacy and prompt proposals](2026-11-20-graphic-pieces.md) | none yet |
 | 2026-11-20 | [What Kit knows when it answers: the chat, the ratings, the closet and the week](2026-11-20-what-kit-knows.md) | none yet |
 | 2026-11-18 | [Making Kit's replies feel alive: research and proposals](2026-11-18-chat-feel-research.md) (animated mockups: [`2026-11-18-chat-feel-mockups.html`](2026-11-18-chat-feel-mockups.html)) | [mockups](https://claude.ai/artifact/8yeSzn6o2zVNHaBpD9XX6S) |
