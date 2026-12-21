@@ -6,9 +6,10 @@ import { useEffect, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { t } from '@/i18n/en';
-import { opacity as pressedOpacity } from '../tokens';
+import { opacity as pressedOpacity, size } from '../tokens';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
+import { KText } from './KText';
 
 /** iOS-like ease-out; long enough to follow, short enough not to wait on. */
 export const EXPAND_MS = 320;
@@ -46,16 +47,22 @@ export function ExpandHandle({ open, onPress }: { open: boolean; onPress: () => 
     turn.set(withTiming(open ? 1 : 0, { duration: a11y.reduceMotion ? 0 : EXPAND_MS, easing: EASE }));
   }, [open, turn, a11y.reduceMotion]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
+  // A labelled control, at least 44 pt tall (the HCI review, Dec 21: a bare chevron was the only hint of the fixes).
+  const label = open ? t('card.fold.less') : t('card.fold.more');
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={open ? t('card.fold.less') : t('card.fold.more')}
-      hitSlop={{ top: 6, bottom: 6 }}
-      style={({ pressed }) => ({ alignItems: 'center', paddingTop: 2, paddingBottom: 10, opacity: pressed ? pressedOpacity.pressed : 1 })}
+      accessibilityLabel={label}
+      accessibilityState={{ expanded: open }}
+      style={({ pressed }) => ({
+        minHeight: size.hit, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+        paddingBottom: 4, opacity: pressed ? pressedOpacity.pressed : 1,
+      })}
     >
+      <KText variant="footnote" weight="600" color="ink2">{label}</KText>
       <Animated.View style={style}>
-        <Icon name="chevron.down" size={13} color="ink3" weight="semibold" scalesWithText />
+        <Icon name="chevron.down" size={12} color="ink2" weight="semibold" scalesWithText />
       </Animated.View>
     </Pressable>
   );

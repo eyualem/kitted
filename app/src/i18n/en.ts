@@ -306,8 +306,9 @@ const addedInBuild = {
   'card.fold.hint': 'Opens the full card.',
   'card.fold.hide': 'Fold the first check',
   // The score card folds to its rating and opens on a tap (#344).
-  'card.fold.more': 'Show the fixes and details',
-  'card.fold.less': 'Show less',
+  'card.fold.more': 'See details', // the HCI review (Dec 21): the expand control is labelled, not a bare chevron
+  'card.fold.less': 'Hide details',
+  'card.tryThis': 'Try this', // the HCI review (Dec 21): the top change shows on the folded card
   // The card's weather line (#338): pieces joined by " · ", said for the hour he reads it.
   'wx.card.now': '{t}° now',
   'wx.card.at': '{t}° at {time}',
@@ -406,6 +407,9 @@ const addedInBuild = {
   // keeps them identical); tap.as.* is the label inside a sentence ("I'll score it as jeans.").
   'tap.hint': "I couldn't tell from the photo. I want to get this right.",
   'tap.skip': 'Skip',
+  // The HCI review (Dec 21): "Skip" here scored a default, unlike Skip in Closet; the button now says what it does.
+  'tap.useDefault': 'Use {choice} for this score',
+  'tap.useDefault.known': 'Use your {item} for this score',
   'tap.skipNote': "I'll score it as {choice}.",
   'tap.skipped': 'Scored as {choice}.',
   'tap.skipped.fix': 'Not right? Tap.',

@@ -55,6 +55,10 @@ export function TapCard({ row }: { row: FitCheckRow }) {
   const question = tapQuestion(tap);
   const choice = tapChoice(tap, tap.default);
   const known = tap.kind === 'known';
+  // What Skip scores, said on the button: "Use slides for this score" / "Use your grey work boots for this score".
+  const useLine = known && tap.options.find((o) => o.value === tap.default)?.answer === 'yes'
+    ? t('tap.useDefault.known', { item: pieceWords(tap.knownName ?? '') })
+    : t('tap.useDefault', { choice });
   const piece = useLive(['closet'], async () => (tap.knownId ? (await store.closet.get(tap.knownId)) ?? null : null), [tap.knownId], tap.knownId ?? '');
 
   useEffect(() => {
@@ -78,7 +82,7 @@ export function TapCard({ row }: { row: FitCheckRow }) {
     <Animated.View entering={a11y.reduceMotion ? undefined : FadeIn.duration(180)}>
       <KCard>
         <KCardSection>
-          <TagLine left={t(row.isPartial ? 'card.tag.partial' : 'card.tag.full')} right={occasionLabel(tap.occasion)} />
+          <TagLine left={t(row.isPartial ? 'card.tag.partial' : 'card.tag.full')} right={occasionLabel(tap.occasion)} rightIcon="tag" />
           <View style={styles.qRow}>
             {/* His piece, as his closet draws it, where the score will land. No piece to show: no slot (an empty grey
                 square read as a missing photo). */}
@@ -109,21 +113,17 @@ export function TapCard({ row }: { row: FitCheckRow }) {
           </View>
         </KCardSection>
         <Seam />
+        {/* The HCI review (Dec 21): "Skip" here scores a default (Skip in Closet records nothing), so the button names it. */}
         <Pressable
           onPress={() => pick('skip')}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel={t('tap.a11y.skip', { choice })}
+          accessibilityLabel={useLine}
           accessibilityState={{ disabled: busy }}
           style={({ pressed }) => [styles.skip, { opacity: pressed ? opacity.pressed : busy ? opacity.disabled : 1 }]}
         >
-          <KText role="textLink" color="ink2">
-            {t('tap.skip')}
-          </KText>
-          <KText variant="footnote" color="ink3" style={{ flexShrink: 1 }}>
-            {known && tap.options.find((o) => o.value === tap.default)?.answer === 'yes'
-              ? t('tap.skipNote.known', { item: pieceWords(tap.knownName ?? '') })
-              : t(tap.kind === 'shoes' ? 'tap.skipNote.shoes' : 'tap.skipNote', { choice })}
+          <KText role="textLink" color="ink2" style={{ flexShrink: 1 }}>
+            {useLine}
           </KText>
         </Pressable>
       </KCard>
