@@ -458,8 +458,8 @@ describe('C5', () => {
 describe('C8', () => {
   test('C8: the Closet "+" opens the native pull-down menu from the button, with the same two actions, not an action sheet', () => {
     const { CLOSET_ADD_ACTIONS } = jest.requireActual<{ CLOSET_ADD_ACTIONS: readonly { label: string; href: string; systemImage: string }[] }>('../features/closet/addActions');
-    // The same two actions as the old action sheet: Take photo → the scan camera, Choose photos → the library.
-    expect(CLOSET_ADD_ACTIONS.map((a) => [a.label, a.href])).toEqual([['Take photo', '/scan'], ['Choose photos', '/scan?library=1']]);
+    // The same two actions as the old action sheet, named for what they do (review §6.2): the scan camera, the library.
+    expect(CLOSET_ADD_ACTIONS.map((a) => [a.label, a.href])).toEqual([['Save a clothing photo', '/scan'], ['Save photos from your library', '/scan?library=1']]);
     expect(CLOSET_ADD_ACTIONS.every((a) => a.systemImage.length > 0)).toBe(true);
 
     const layout = src('app', '(tabs)', 'closet', '_layout.tsx');

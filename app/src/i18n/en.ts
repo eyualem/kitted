@@ -783,8 +783,8 @@ const addedInBuild = {
   'scan.tip.glare': 'Too much glare. Tilt the phone a little.',
   'scan.tip.cutOff': 'Step back so every piece fits.',
   'scan.tip.tooFar': 'Move a little closer.',
-  'scan.tip.good': '{n} pieces in view',
-  'scan.tip.good1': '1 piece in view',
+  'scan.tip.good': '{n} areas in view',
+  'scan.tip.good1': '1 area in view',
   'scan.hint': 'Lay pieces flat, front side up, not overlapping.',
   'scan.retake.dark': 'Too dark: turn on a light or the flash.',
   'scan.retake.person': 'I see a person. Lay it flat or hang it up.',
@@ -793,11 +793,24 @@ const addedInBuild = {
   'scan.retake.cutOff': 'A piece runs off the edge. Step back so it all fits.',
   'scan.retake.glare': 'Glare is hiding part of it. Tilt the phone and try again.',
   'scan.retake.body': "Nothing's saved yet.",
-  'scan.saved.title': 'Saved for your closet',
-  'scan.saved.titleMany': 'Saved {n} photos for your closet',
-  'scan.saved.body': 'Reading clothes from photos is coming soon. Your photo stays on your phone until then.',
-  'scan.saved.bodyMany': 'Reading clothes from photos is coming soon. Your photos stay on your phone until then.',
+  'scan.saved.title': '1 photo saved · No items added',
+  'scan.saved.titleMany': '{n} photos saved · No items added',
+  'scan.saved.body': "Your photo is saved on this phone. It isn't a Closet item yet.",
+  'scan.saved.bodyMany': "Your photos are saved on this phone. They aren't Closet items yet.",
   'scan.another': 'Scan another',
+  // Interface review §6.2 (Dec 21): the add menu says what a clothing photo does, the shot is confirmed before it is
+  // kept, and the saved panel and inbox say plainly that nothing was added to the Closet. DRAFT words (report's wording
+  // where it gave some): the confirm panel's title and body, the success body, the inbox lines.
+  'closet.add.menu.photo': 'Save a clothing photo',
+  'closet.add.menu.photos': 'Save photos from your library',
+  'closet.add.menu.note': "Save a clothing photo on this phone. This won't add items to your Closet yet.",
+  'scan.confirm.title': 'Save this photo on this phone?',
+  'scan.confirm.body': "It won't add items to your Closet yet.",
+  'scan.confirm.save': 'Save photo on this phone',
+  'scan.confirm.retake': 'Retake',
+  'scan.retake.saveCropped': 'Save cropped photo',
+  'scan.viewSaved': 'View saved photos',
+  'scan.addBasics': 'Add basics now',
   // The Undo countdown ring (09-ui-review §21, #324): VoiceOver hears the time once, when the toast shows; the ring
   // and its number are hidden from it. {text}: the toast's message. Windows are 5 s or more, so no singular.
   'toast.undoFor': '{text} Undo, for {n} seconds.',
@@ -827,7 +840,7 @@ const addedInBuild = {
   'scan.review.chooseOthers': 'Choose others',
   'scan.a11y.shutter': 'Take photo of your clothes',
   'scan.a11y.torch': 'Flashlight',
-  'scan.a11y.pieces': '{n} pieces outlined',
+  'scan.a11y.pieces': '{n} areas outlined',
   // Parts fix engine copy (#208; core partsFixes.ts, catalog handoff/fixtures/fixes.json -> "parts"). Not on screen yet:
   // the card still shows v4.1's fixes. {name} = the garment, {item} = his closet piece, {part} = a part name.
   // Must match the catalog word for word (partsFixCopy.test.ts); change both together.
@@ -1322,9 +1335,11 @@ const addedInBuild = {
   // Scan inbox + merge (#280): the Closet row and sheet for scans waiting to be read (the sheet's line is the existing
   // scan.saved.body), and "Same as another piece…" on the piece page (its confirm reuses item.q.duplicate and
   // item.dup.yes, its toast item.dup.saidSame).
-  'scan.inbox.row': 'Waiting to be read · {n} photos',
-  'scan.inbox.row1': 'Waiting to be read · 1 photo',
-  'scan.inbox.title': 'Waiting to be read',
+  'scan.inbox.row': 'Saved on this phone · {n} photos',
+  'scan.inbox.row1': 'Saved on this phone · 1 photo',
+  'scan.inbox.title': 'Saved photos',
+  'scan.inbox.line': "This photo is saved on this phone. It hasn't been turned into Closet items, and Kit can't suggest from it yet. To remove it, tap the trash icon.",
+  'scan.inbox.lineMany': "These photos are saved on this phone. They haven't been turned into Closet items, and Kit can't suggest from them yet. To remove one, tap its trash icon.",
   'scan.inbox.deleteTitle': 'Delete this photo?',
   'scan.inbox.deleteBody': "It's removed from your phone.",
   'scan.inbox.a11y.rowHint': 'Shows the photos',
